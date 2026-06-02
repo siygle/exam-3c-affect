@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Clock, Smartphone, ArrowRight, Newspaper, Brain, Search } from "lucide-react";
+import { Clock, Smartphone, ArrowRight, Newspaper, Brain, Search, HeartHandshake } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -55,6 +55,17 @@ const GAMES = [
     icon: Search,
     accent: "from-cyan-100 to-blue-100",
     iconBg: "bg-cyan-200/60 text-cyan-700",
+    status: "live",
+  },
+  {
+    id: "desire-list",
+    title: "渴望清單",
+    tagline: "八福互動 · 多人連線",
+    description:
+      "主持人開房、手機掃 QR 加入；走過學生、青年、成人三階段，每次只能保留有限的人生追求，看看人生越忙時神與義是否仍有位置。",
+    icon: HeartHandshake,
+    accent: "from-emerald-100 to-amber-100",
+    iconBg: "bg-emerald-200/60 text-emerald-700",
     status: "live",
   },
 ];

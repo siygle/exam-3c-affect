@@ -5,6 +5,7 @@ import InfiniteScrollTrap from "./pages/InfiniteScrollTrap.jsx";
 import AttentionGame from "./pages/AttentionGame.jsx";
 import LLMJourney from "./pages/LLMJourney.jsx";
 import TraceMe from "./pages/TraceMe.jsx";
+import DesireList from "./pages/DesireList.jsx";
 import { useHashRoute } from "./lib/useHashRoute.js";
 
 const ROUTES = {
@@ -13,13 +14,16 @@ const ROUTES = {
   "attention-game": AttentionGame,
   "llm-journey": LLMJourney,
   "trace-me": TraceMe,
+  "desire-list": DesireList,
 };
 
 export default function App() {
   const { route, navigate } = useHashRoute();
   const goHome = () => navigate("");
 
-  const Game = ROUTES[route];
+  // route 可能帶 query（例如 desire-list?join=ABC），查表前先取純路徑。
+  const path = route.split("?")[0];
+  const Game = ROUTES[path];
   if (Game) return <Game onBack={goHome} />;
 
   return <Home />;
