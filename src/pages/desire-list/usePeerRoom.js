@@ -12,7 +12,7 @@ export function buildJoinUrl(hostId) {
 
 export function usePeerRoom() {
   const [role, setRole] = useState(null); // 'host' | 'player'
-  const [phase, setPhase] = useState("lobby"); // lobby|playing|reveal|result|join|submitted|wait
+  const [phase, setPhase] = useState("lobby"); // lobby|playing|reveal|result|submitted|wait
   const [stageIndex, setStageIndex] = useState(-1);
   const [config, setConfig] = useState({ ...DEFAULT_CONFIG });
   const [players, setPlayers] = useState({});
@@ -33,6 +33,7 @@ export function usePeerRoom() {
   const phaseRef = useRef(phase);
   const stageIndexRef = useRef(stageIndex);
   const playersRef = useRef(players);
+  const mySelectionsRef = useRef(mySelections);
 
   const setConfigSync = useCallback((next) => {
     setConfig((prev) => {
@@ -59,6 +60,13 @@ export function usePeerRoom() {
     setPlayers((prev) => {
       const v = typeof next === "function" ? next(prev) : next;
       playersRef.current = v;
+      return v;
+    });
+  }, []);
+  const setMySelectionsSync = useCallback((next) => {
+    setMySelections((prev) => {
+      const v = typeof next === "function" ? next(prev) : next;
+      mySelectionsRef.current = v;
       return v;
     });
   }, []);
@@ -120,6 +128,7 @@ export function usePeerRoom() {
 
   const setupHost = useCallback(
     (hostNickname) => {
+      if (peerRef.current) peerRef.current.destroy();
       const name = hostNickname?.trim() || "主持人";
       setRole("host");
       setPhaseSync("lobby");
@@ -183,30 +192,26 @@ export function usePeerRoom() {
   const toggleHostChoice = useCallback((id) => {
     const stageId = STAGES[stageIndexRef.current].id;
     const pickCount = configRef.current.pickCount;
-    setMySelections((prev) => {
+    setMySelectionsSync((prev) => {
       let sel = prev[stageId] || [];
       if (sel.includes(id)) sel = sel.filter((x) => x !== id);
       else if (sel.length < pickCount) sel = [...sel, id];
       return { ...prev, [stageId]: sel };
     });
-  }, []);
+  }, [setMySelectionsSync]);
 
   const submitHostChoice = useCallback(() => {
     const stage = STAGES[stageIndexRef.current];
-    const pickCount = configRef.current.pickCount;
-    setMySelections((sels) => {
-      const sel = sels[stage.id] || [];
-      if (sel.length === pickCount) {
-        setPlayersSync((prev) => ({
-          ...prev,
-          [HOST_PLAYER_ID]: {
-            ...prev[HOST_PLAYER_ID],
-            selections: { ...prev[HOST_PLAYER_ID].selections, [stage.id]: [...sel] },
-          },
-        }));
-      }
-      return sels;
-    });
+    const sel = mySelectionsRef.current[stage.id] || [];
+    if (sel.length === configRef.current.pickCount) {
+      setPlayersSync((prev) => ({
+        ...prev,
+        [HOST_PLAYER_ID]: {
+          ...prev[HOST_PLAYER_ID],
+          selections: { ...prev[HOST_PLAYER_ID].selections, [stage.id]: [...sel] },
+        },
+      }));
+    }
   }, [setPlayersSync]);
 
   const fillDemoSelections = useCallback(() => {
@@ -265,15 +270,16 @@ export function usePeerRoom() {
       } else if (data.type === "wait") {
         setPhaseSync("wait");
       } else if (data.type === "result") {
-        setMySelections(data.selections || {});
+        setMySelectionsSync(data.selections || {});
         setPhaseSync("result");
       }
     },
-    [setConfigSync, setPhaseSync, setStageIndexSync],
+    [setConfigSync, setMySelectionsSync, setPhaseSync, setStageIndexSync],
   );
 
   const joinRoom = useCallback(
     (targetHostId, playerNickname) => {
+      if (peerRef.current) peerRef.current.destroy();
       const name = playerNickname?.trim();
       if (!name) {
         setError("請先輸入暱稱。");
@@ -304,24 +310,20 @@ export function usePeerRoom() {
   const togglePlayerChoice = useCallback((id) => {
     const stageId = STAGES[stageIndexRef.current].id;
     const pickCount = configRef.current.pickCount;
-    setMySelections((prev) => {
+    setMySelectionsSync((prev) => {
       let sel = prev[stageId] || [];
       if (sel.includes(id)) sel = sel.filter((x) => x !== id);
       else if (sel.length < pickCount) sel = [...sel, id];
       return { ...prev, [stageId]: sel };
     });
-  }, []);
+  }, [setMySelectionsSync]);
 
   const submitPlayerChoice = useCallback(() => {
     const stage = STAGES[stageIndexRef.current];
-    const pickCount = configRef.current.pickCount;
-    setMySelections((sels) => {
-      const sel = sels[stage.id] || [];
-      if (sel.length === pickCount && connRef.current && connRef.current.open) {
-        connRef.current.send({ type: "submit", playerId: meIdRef.current, choices: sel });
-      }
-      return sels;
-    });
+    const sel = mySelectionsRef.current[stage.id] || [];
+    if (sel.length === configRef.current.pickCount && connRef.current && connRef.current.open) {
+      connRef.current.send({ type: "submit", playerId: meIdRef.current, choices: sel });
+    }
   }, []);
 
   return {
