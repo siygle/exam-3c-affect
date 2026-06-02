@@ -63,13 +63,19 @@ export const STAGES = [
       ["children", "孩子的成就", "看見下一代成功", "relationship", "family"],
       ["house", "房子與舒適生活", "擁有理想生活環境", "possession", "comfort"],
       ["status", "社會地位與肯定", "被人尊重與看重", "achievement", "recognition"],
+      ["health", "健康與體力", "顧好身體，才能走得長遠", "possession", "comfort"],
+      ["parents", "照顧年邁父母", "陪伴並回報養育之恩", "relationship", "family"],
+      ["retirement", "退休與理財規劃", "為晚年生活預作準備", "possession", "money"],
+      ["selffulfil", "自我實現與夢想", "完成心中未竟的夢想", "achievement", "career"],
       ["worship3", "穩定聚會", "即使忙碌仍親近神", "faith", "worship"],
       ["prayer3", "禱告與倚靠神", "在責任中仍尋求神", "faith", "prayer"],
       ["devotion3", "靈修與信仰傳承", "讓信仰影響家庭生命", "faith", "devotion"],
+      ["legacy", "信仰的傳承", "把所信的交棒給下一代", "faith", "legacy"],
       ["justice3", "公義與誠信", "在利益中仍不失原則", "righteousness", "integrity"],
       ["mercy3", "憐憫與分享", "願意分享自己的資源", "righteousness", "mercy"],
       ["serve3", "服事與承擔", "將能力用於神與人", "righteousness", "service"],
       ["blessing3", "成為別人的祝福", "不只為自己成功而活", "righteousness", "mission"],
+      ["giving", "金錢的奉獻", "把資源獻給神的國", "righteousness", "stewardship"],
     ],
   },
 ];
@@ -90,11 +96,10 @@ export const SCRIPTURE_REF = "馬太福音 5:6";
 
 // 帶領討論文字（依階段 id）。
 export function discussion(stageId) {
-  if (stageId === "student")
-    return "哪些選項是我們很自然就想得到的？為什麼「禱告」「誠實」「幫助人」可能不是最先被選的？";
+  if (stageId === "student") return "當你面對選擇的時候，你會怎麼作決定？";
   if (stageId === "youngAdult")
     return "人生變忙時，哪些選項最容易被移除？我們是否會把信仰變成「有空才做」的事？";
-  return "金錢、家庭與工作本身不是錯的；當它們都很重要時，怎樣才算仍然飢渴慕義？";
+  return "金錢、家庭與工作本身不是錯的；當它們都很重要時，我們會作什麼選擇？";
 }
 
 // 依 demo 玩家序號產生作答（沿用 preview 的 pattern 與旋轉）。
@@ -104,7 +109,7 @@ export function demoPattern(stageId, idx, count) {
       ? [0, 1, 3, 7, 8, 10, 11, 12]
       : stageId === "youngAdult"
         ? [0, 1, 2, 4, 8, 9, 10, 12, 13]
-        : [0, 1, 2, 4, 8, 9, 11, 12, 14];
+        : [0, 1, 2, 4, 8, 12, 13, 16, 20];
   const rotated = pattern.map((_, j) => pattern[(j + idx) % pattern.length]);
   const stage = STAGES.find((s) => s.id === stageId);
   return rotated.slice(0, count).map((i) => stage.choices[i][0]);
