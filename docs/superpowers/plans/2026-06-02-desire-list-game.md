@@ -23,6 +23,7 @@ src/pages/desire-list/
 ```
 
 修改：
+
 - `package.json`：新增 `peerjs`、`qrcode` 依賴；新增 `test` script。
 - `src/App.jsx`：route 查表前先去掉 query；註冊 `desire-list`。
 - `src/pages/Home.jsx`：新增遊戲卡片。
@@ -33,23 +34,29 @@ src/pages/desire-list/
 ## Task 1: 新增依賴與測試指令
 
 **Files:**
+
 - Modify: `package.json`
 
 - [ ] **Step 1: 安裝套件**
 
 Run:
+
 ```bash
 npm install peerjs qrcode
 ```
+
 Expected: `peerjs` 與 `qrcode` 出現在 `package.json` 的 `dependencies`，安裝成功無錯誤。
 
 - [ ] **Step 2: 新增 test script**
 
 在 `package.json` 的 `scripts` 區塊新增（放在 `"lint"` 之前或之後皆可）：
+
 ```json
     "test": "node --test src/**/*.test.js",
 ```
+
 最終 `scripts` 例如：
+
 ```json
   "scripts": {
     "dev": "vite",
@@ -80,6 +87,7 @@ git commit -m "chore: add peerjs, qrcode deps and node:test script"
 ## Task 2: 建立純資料 data.js
 
 **Files:**
+
 - Create: `src/pages/desire-list/data.js`
 
 - [ ] **Step 1: 建立 data.js（原樣移植 preview 內容）**
@@ -140,8 +148,7 @@ export const STAGES = [
     label: "第三階段",
     title: "成人／事業家庭期",
     question: "當你擁有更多，也承擔更多",
-    intro:
-      "金錢、家庭、工作、影響力與責任都變得真實。當每一項都看似重要時，你最後仍會留下什麼？",
+    intro: "金錢、家庭、工作、影響力與責任都變得真實。當每一項都看似重要時，你最後仍會留下什麼？",
     choices: [
       ["income", "高收入", "擁有更充裕的生活", "possession", "money"],
       ["freedom", "財務自由", "不再被金錢壓力限制", "possession", "money"],
@@ -202,9 +209,11 @@ export function demoPattern(stageId, idx, count) {
 - [ ] **Step 2: 驗證可被 import**
 
 Run:
+
 ```bash
 node --input-type=module -e "import('./src/pages/desire-list/data.js').then(m=>console.log(m.STAGES.length, m.STAGES[0].choices.length, m.demoPattern('student',0,5)))"
 ```
+
 Expected: 印出 `3 13 [ 'allowance', 'friends', 'grades', 'worship', 'prayer' ]`
 
 - [ ] **Step 3: Commit**
@@ -219,12 +228,14 @@ git commit -m "feat(desire-list): add stages, choices and config data"
 ## Task 3: 純彙整/分析邏輯 logic.js（TDD with node:test）
 
 **Files:**
+
 - Create: `src/pages/desire-list/logic.test.js`
 - Create: `src/pages/desire-list/logic.js`
 
 - [ ] **Step 1: 寫失敗測試**
 
 Create `src/pages/desire-list/logic.test.js`:
+
 ```js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -295,6 +306,7 @@ Expected: FAIL，訊息類似 `Cannot find module './logic.js'`。
 - [ ] **Step 3: 實作 logic.js**
 
 Create `src/pages/desire-list/logic.js`:
+
 ```js
 import { STAGES } from "./data.js";
 
@@ -403,11 +415,13 @@ git commit -m "feat(desire-list): add aggregation/analysis logic with node:test"
 ## Task 4: App.jsx 路由解析與註冊
 
 **Files:**
+
 - Modify: `src/App.jsx`
 
 - [ ] **Step 1: 註冊路由並去除 query 再查表**
 
 把 `src/App.jsx` 改為：
+
 ```jsx
 import React from "react";
 import Home from "./pages/Home.jsx";
@@ -444,6 +458,7 @@ export default function App() {
 - [ ] **Step 2: 驗證 build（DesireList 尚未建立會失敗，先建空殼）**
 
 先建立暫時的 `src/pages/DesireList.jsx` 佔位，避免 import 失敗：
+
 ```jsx
 import React from "react";
 export default function DesireList({ onBack }) {
@@ -466,13 +481,23 @@ git commit -m "feat(desire-list): register route and strip query before lookup"
 ## Task 5: Home.jsx 新增遊戲卡片
 
 **Files:**
+
 - Modify: `src/pages/Home.jsx`
 
 - [ ] **Step 1: 匯入 icon**
 
 把 `Home.jsx` 第 3 行的 import 改為加入 `HeartHandshake`：
+
 ```jsx
-import { Clock, Smartphone, ArrowRight, Newspaper, Brain, Search, HeartHandshake } from "lucide-react";
+import {
+  Clock,
+  Smartphone,
+  ArrowRight,
+  Newspaper,
+  Brain,
+  Search,
+  HeartHandshake,
+} from "lucide-react";
 ```
 
 - [ ] **Step 2: 在 GAMES 陣列末端（trace-me 物件之後、`];` 之前）新增卡片**
@@ -508,6 +533,7 @@ git commit -m "feat(desire-list): add home page card"
 ## Task 6: PeerJS 連線 hook usePeerRoom.js
 
 **Files:**
+
 - Create: `src/pages/desire-list/usePeerRoom.js`
 
 說明：此 hook 封裝主持人/玩家兩種角色的連線。畫面相關狀態用 `useState`（透過 reducer 風格的 setter 更新）；`peer` 與 `connections` Map 放 `useRef`。對外回傳狀態與操作函式。
@@ -553,7 +579,9 @@ export function usePeerRoom() {
     setError("");
     setNickname(name);
     meIdRef.current = HOST_PLAYER_ID;
-    setPlayers({ [HOST_PLAYER_ID]: { id: HOST_PLAYER_ID, nickname: name, selections: {}, isHost: true } });
+    setPlayers({
+      [HOST_PLAYER_ID]: { id: HOST_PLAYER_ID, nickname: name, selections: {}, isHost: true },
+    });
 
     const peer = new Peer();
     peerRef.current = peer;
@@ -595,12 +623,17 @@ export function usePeerRoom() {
           const stage = STAGES[si];
           const valid = new Set(stage.choices.map((c) => c[0]));
           setConfig((cfg) => {
-            const chosen = (data.choices || []).filter((id) => valid.has(id)).slice(0, cfg.pickCount);
+            const chosen = (data.choices || [])
+              .filter((id) => valid.has(id))
+              .slice(0, cfg.pickCount);
             if (chosen.length === cfg.pickCount) {
               setPlayers((prev) => {
                 const p = prev[data.playerId];
                 if (!p) return prev;
-                return { ...prev, [data.playerId]: { ...p, selections: { ...p.selections, [stage.id]: chosen } } };
+                return {
+                  ...prev,
+                  [data.playerId]: { ...p, selections: { ...p.selections, [stage.id]: chosen } },
+                };
               });
               conn.send({ type: "accepted", stageId: stage.id });
             }
@@ -715,7 +748,10 @@ export function usePeerRoom() {
             .forEach((p, idx) => {
               next[p.id] = {
                 ...p,
-                selections: { ...p.selections, [stage.id]: demoPattern(stage.id, idx, cfg.pickCount) },
+                selections: {
+                  ...p.selections,
+                  [stage.id]: demoPattern(stage.id, idx, cfg.pickCount),
+                },
               };
             });
           return next;
@@ -836,13 +872,33 @@ export function usePeerRoom() {
 
   return {
     // state
-    role, phase, stageIndex, config, players, mySelections, roomCode, hostId, nickname, error, isDemo,
+    role,
+    phase,
+    stageIndex,
+    config,
+    players,
+    mySelections,
+    roomCode,
+    hostId,
+    nickname,
+    error,
+    isDemo,
     hostPlayerId: HOST_PLAYER_ID,
     // host actions
-    setupHost, setHostNickname, updateConfig, addDemoPlayers, startGame,
-    toggleHostChoice, submitHostChoice, fillDemoSelections, reveal, advanceStage,
+    setupHost,
+    setHostNickname,
+    updateConfig,
+    addDemoPlayers,
+    startGame,
+    toggleHostChoice,
+    submitHostChoice,
+    fillDemoSelections,
+    reveal,
+    advanceStage,
     // player actions
-    joinRoom, togglePlayerChoice, submitPlayerChoice,
+    joinRoom,
+    togglePlayerChoice,
+    submitPlayerChoice,
   };
 }
 ```
@@ -852,43 +908,46 @@ export function usePeerRoom() {
 - [ ] **Step 2: 改用 ref 鏡像（推薦，較清晰且避免 setter 副作用）**
 
 在 hook 內新增與 state 同步的 ref，並提供統一的更新函式，回呼一律讀 ref：
-```js
-  // 與畫面 state 同步的 ref，供連線回呼讀取最新值。
-  const configRef = useRef(config);
-  const phaseRef = useRef(phase);
-  const stageIndexRef = useRef(stageIndex);
-  const playersRef = useRef(players);
 
-  const setConfigSync = useCallback((next) => {
-    setConfig((prev) => {
-      const v = typeof next === "function" ? next(prev) : next;
-      configRef.current = v;
-      return v;
-    });
-  }, []);
-  const setPhaseSync = useCallback((next) => {
-    setPhase((prev) => {
-      const v = typeof next === "function" ? next(prev) : next;
-      phaseRef.current = v;
-      return v;
-    });
-  }, []);
-  const setStageIndexSync = useCallback((next) => {
-    setStageIndex((prev) => {
-      const v = typeof next === "function" ? next(prev) : next;
-      stageIndexRef.current = v;
-      return v;
-    });
-  }, []);
-  const setPlayersSync = useCallback((next) => {
-    setPlayers((prev) => {
-      const v = typeof next === "function" ? next(prev) : next;
-      playersRef.current = v;
-      return v;
-    });
-  }, []);
+```js
+// 與畫面 state 同步的 ref，供連線回呼讀取最新值。
+const configRef = useRef(config);
+const phaseRef = useRef(phase);
+const stageIndexRef = useRef(stageIndex);
+const playersRef = useRef(players);
+
+const setConfigSync = useCallback((next) => {
+  setConfig((prev) => {
+    const v = typeof next === "function" ? next(prev) : next;
+    configRef.current = v;
+    return v;
+  });
+}, []);
+const setPhaseSync = useCallback((next) => {
+  setPhase((prev) => {
+    const v = typeof next === "function" ? next(prev) : next;
+    phaseRef.current = v;
+    return v;
+  });
+}, []);
+const setStageIndexSync = useCallback((next) => {
+  setStageIndex((prev) => {
+    const v = typeof next === "function" ? next(prev) : next;
+    stageIndexRef.current = v;
+    return v;
+  });
+}, []);
+const setPlayersSync = useCallback((next) => {
+  setPlayers((prev) => {
+    const v = typeof next === "function" ? next(prev) : next;
+    playersRef.current = v;
+    return v;
+  });
+}, []);
 ```
+
 然後把上面 Step 1 所有函式改寫為：讀值時用 `configRef.current` / `phaseRef.current` / `stageIndexRef.current` / `playersRef.current`，寫入時改呼叫對應的 `setXxxSync`。例如 `handleHostMessage` 的 `submit` 分支簡化為：
+
 ```js
     } else if (data.type === "submit") {
       if (phaseRef.current !== "playing") return;
@@ -906,6 +965,7 @@ export function usePeerRoom() {
       }
     }
 ```
+
 其餘函式同理改寫（`joined` 回覆用三個 ref 直接組訊息；`startGame`/`advanceStage`/`reveal` 用 `configRef.current`、`stageIndexRef.current`、`playersRef.current`）。`toggleHostChoice`/`togglePlayerChoice`/`submitHostChoice`/`submitPlayerChoice` 用 `configRef.current` 與 `stageIndexRef.current` 讀值、`setMySelections`/`setPlayersSync` 寫值。
 
 - [ ] **Step 3: 驗證 build**
@@ -925,6 +985,7 @@ git commit -m "feat(desire-list): add usePeerRoom PeerJS connection hook"
 ## Task 7: QrCode 元件
 
 **Files:**
+
 - Create: `src/pages/desire-list/QrCode.jsx`
 
 - [ ] **Step 1: 建立 QrCode.jsx**
@@ -986,6 +1047,7 @@ git commit -m "feat(desire-list): add QrCode component"
 ## Task 8: 主元件 DesireList.jsx（取代佔位、完整視圖）
 
 **Files:**
+
 - Modify: `src/pages/DesireList.jsx`
 
 說明：以 C 方案視覺實作所有視圖。開場依 `location.hash` 的 `join` 參數決定是否進入玩家加入流程。配色：emerald（綠）為主、amber（金）為輔，經文卡用 emerald 深底白字。
@@ -993,6 +1055,7 @@ git commit -m "feat(desire-list): add QrCode component"
 - [ ] **Step 1: 取得 join 參數的小工具與外層框架**
 
 把 `src/pages/DesireList.jsx` 全部改為以下內容：
+
 ```jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -1103,6 +1166,7 @@ export default function DesireList({ onBack }) {
 - [ ] **Step 2: Landing（首頁兩個入口）與 host 啟動**
 
 在 `DesireList.jsx` 檔案內（`export default` 之外）新增：
+
 ```jsx
 function Landing({ onHost, room }) {
   return (
@@ -1177,6 +1241,7 @@ function JoinByCode({ room }) {
 - [ ] **Step 3: HostView（lobby / playing / reveal / result）**
 
 新增：
+
 ```jsx
 function HostView({ room }) {
   if (room.phase === "lobby") return <HostLobby room={room} />;
@@ -1271,6 +1336,7 @@ function HostLobby({ room }) {
 - [ ] **Step 4: HostPlaying（主持人作答 + 進度 + 控制）**
 
 新增：
+
 ```jsx
 function ChoiceGrid({ stage, selected, pickCount, onToggle }) {
   return (
@@ -1394,12 +1460,16 @@ function HostPlaying({ room }) {
 - [ ] **Step 5: HostReveal（匿名統計）與 HostResult（最終分析）**
 
 新增：
+
 ```jsx
 function HostReveal({ room }) {
   const stage = STAGES[room.stageIndex];
   const counts = stageCounts(stage, room.players);
   const total = Object.keys(room.players).length || 1;
-  const ranked = stage.choices.slice().sort((a, b) => counts[b[0]] - counts[a[0]]).slice(0, 10);
+  const ranked = stage.choices
+    .slice()
+    .sort((a, b) => counts[b[0]] - counts[a[0]])
+    .slice(0, 10);
   const isLast = room.stageIndex >= STAGES.length - 1;
   return (
     <div className="space-y-4">
@@ -1475,7 +1545,9 @@ function Timeline({ selections }) {
                 <li
                   key={id}
                   className={`rounded-lg px-2 py-1 text-xs ${
-                    faith ? "bg-emerald-100 font-semibold text-emerald-700" : "bg-slate-100 text-slate-600"
+                    faith
+                      ? "bg-emerald-100 font-semibold text-emerald-700"
+                      : "bg-slate-100 text-slate-600"
                   }`}
                 >
                   {c ? c[1] : id}
@@ -1513,16 +1585,26 @@ function HostResult({ room }) {
               <div className="flex items-center gap-3">
                 <span className="w-16 shrink-0 text-xs">信仰操練</span>
                 <div className="flex-1 overflow-hidden rounded-lg bg-slate-100">
-                  <div className="h-5 rounded-lg bg-emerald-600" style={{ width: `${(r.t.faith / r.selections) * 100}%` }} />
+                  <div
+                    className="h-5 rounded-lg bg-emerald-600"
+                    style={{ width: `${(r.t.faith / r.selections) * 100}%` }}
+                  />
                 </div>
-                <b className="w-10 text-right text-xs">{Math.round((r.t.faith / r.selections) * 100)}%</b>
+                <b className="w-10 text-right text-xs">
+                  {Math.round((r.t.faith / r.selections) * 100)}%
+                </b>
               </div>
               <div className="flex items-center gap-3">
                 <span className="w-16 shrink-0 text-xs">行義服事</span>
                 <div className="flex-1 overflow-hidden rounded-lg bg-slate-100">
-                  <div className="h-5 rounded-lg bg-amber-500" style={{ width: `${(r.t.righteousness / r.selections) * 100}%` }} />
+                  <div
+                    className="h-5 rounded-lg bg-amber-500"
+                    style={{ width: `${(r.t.righteousness / r.selections) * 100}%` }}
+                  />
                 </div>
-                <b className="w-10 text-right text-xs">{Math.round((r.t.righteousness / r.selections) * 100)}%</b>
+                <b className="w-10 text-right text-xs">
+                  {Math.round((r.t.righteousness / r.selections) * 100)}%
+                </b>
               </div>
             </div>
           ))}
@@ -1546,7 +1628,11 @@ function HostResult({ room }) {
             <Sparkles className="mr-1 inline h-4 w-4" />
             {personalAnalysis(hostStats)}
           </div>
-          <Button variant="outline" className="rounded-2xl" onClick={() => window.location.reload()}>
+          <Button
+            variant="outline"
+            className="rounded-2xl"
+            onClick={() => window.location.reload()}
+          >
             重新開始
           </Button>
         </CardContent>
@@ -1559,6 +1645,7 @@ function HostResult({ room }) {
 - [ ] **Step 6: PlayerView（join / lobby / playing / submitted / wait / result）**
 
 新增：
+
 ```jsx
 function Waiting({ title, text }) {
   return (
@@ -1577,12 +1664,16 @@ function PlayerJoinForm({ room, joinHostId }) {
   return (
     <Card className="mx-auto max-w-md rounded-3xl border-0 shadow-sm">
       <CardContent className="space-y-3 p-6">
-        <span className="text-xs font-medium uppercase tracking-wider text-emerald-600">玩家加入</span>
+        <span className="text-xs font-medium uppercase tracking-wider text-emerald-600">
+          玩家加入
+        </span>
         <h2 className="text-xl font-bold">加入人生旅程</h2>
         <p className="text-sm text-slate-600">
           輸入暱稱後等待主持人開始。你的個人選擇會在最後回到自己的裝置上分析。
         </p>
-        {room.error && <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{room.error}</div>}
+        {room.error && (
+          <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{room.error}</div>
+        )}
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -1656,9 +1747,7 @@ function PlayerResult({ room }) {
           </div>
         </CardContent>
       </Card>
-      <Scripture>
-        如果現在是你真實的人生，你希望哪一項永遠不要從你的選擇中消失？
-      </Scripture>
+      <Scripture>如果現在是你真實的人生，你希望哪一項永遠不要從你的選擇中消失？</Scripture>
     </div>
   );
 }
@@ -1670,7 +1759,8 @@ function PlayerView({ room, joinHostId }) {
   if (room.phase === "playing") return <PlayerChoiceScreen room={room} />;
   if (room.phase === "submitted")
     return <Waiting title="已提交選擇" text="等待所有玩家完成這個人生階段。" />;
-  if (room.phase === "wait") return <Waiting title="本階段已完成" text="主持人正在公布匿名統計。" />;
+  if (room.phase === "wait")
+    return <Waiting title="本階段已完成" text="主持人正在公布匿名統計。" />;
   if (room.phase === "result") return <PlayerResult room={room} />;
   return <Waiting title="請稍候" text="主持人正在整理匿名統計。" />;
 }
@@ -1685,6 +1775,7 @@ Expected: 皆通過。若 oxlint 對 `Scripture` 的 `ref` prop 命名有疑慮�
 
 Run: `npm run dev`，瀏覽器開 `http://localhost:5173/#/desire-list`
 逐項確認：
+
 1. 看到 Landing 兩張卡片。
 2. 點「建立房間」→ 進入 HostLobby，房間碼出現（可能需數秒等 PeerJS open），QR Code 顯示。
 3. 點「加入示範玩家」→ 出現 8 位示範玩家 chip。
@@ -1693,7 +1784,7 @@ Run: `npm run dev`，瀏覽器開 `http://localhost:5173/#/desire-list`
 6. 點「公布本階段統計」→ 看到長條圖與帶領討論；點「進入下一階段」。
 7. 重複到第三階段後點「查看最終分析」→ 看到三階段信仰/行義比例、主持人個人軌跡與分析文字。
 8. 點「重新開始」→ 回到 Landing。
-Expected: 以上流程順暢、無 console 錯誤。
+   Expected: 以上流程順暢、無 console 錯誤。
 
 - [ ] **Step 9: Commit**
 
@@ -1707,11 +1798,13 @@ git commit -m "feat(desire-list): implement full game views (host + player)"
 ## Task 9: README 更新
 
 **Files:**
+
 - Modify: `README.md`
 
 - [ ] **Step 1: 更新備註段落**
 
 把 README 結尾「備註」段中提到「尚未加入後端、登入、資料儲存或多人模式」的句子調整為反映新增的多人遊戲，例如將該句改為：
+
 ```md
 目前這版是可玩的 prototype，多數遊戲為單機課堂模式；「渴望清單：人生三階段」為多人連線遊戲（PeerJS 點對點，需部署為公開 HTTPS 網址才能讓手機掃 QR 加入，本機可用示範玩家測試）。尚未加入後端、登入與跨場次資料儲存。
 ```
@@ -1730,9 +1823,11 @@ git commit -m "docs: note desire-list multiplayer game in README"
 - [ ] **Step 1: 測試 + build + lint 全綠**
 
 Run:
+
 ```bash
 npm run test && npm run build && npm run lint
 ```
+
 Expected: 測試通過、build 成功、lint 無錯誤。
 
 - [ ] **Step 2: 首頁卡片確認**
@@ -1758,4 +1853,7 @@ Expected: 首頁出現第六張卡片「渴望清單」，點「開始遊玩」�
 - **README**：Task 9 ✓
 - **純邏輯測試**：Task 3 node:test 涵蓋 stageCounts/statsForSelections/aggregateByCategory/stageCategoryPercents/personalAnalysis ✓
 - 型別/命名一致性：`room.*` 介面在 Task 6 定義、Task 8 一致使用；`buildJoinUrl`、`readJoinParam`、`ChoiceGrid`、`Timeline`、`CategoryBars`、`Scripture` 名稱一致 ✓
+
+```
+
 ```

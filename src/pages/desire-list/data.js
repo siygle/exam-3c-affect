@@ -53,8 +53,7 @@ export const STAGES = [
     label: "第三階段",
     title: "成人／事業家庭期",
     question: "當你擁有更多，也承擔更多",
-    intro:
-      "金錢、家庭、工作、影響力與責任都變得真實。當每一項都看似重要時，你最後仍會留下什麼？",
+    intro: "金錢、家庭、工作、影響力與責任都變得真實。當每一項都看似重要時，你最後仍會留下什麼？",
     choices: [
       ["income", "高收入", "擁有更充裕的生活", "possession", "money"],
       ["freedom", "財務自由", "不再被金錢壓力限制", "possession", "money"],

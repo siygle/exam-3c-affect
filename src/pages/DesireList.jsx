@@ -348,7 +348,10 @@ function HostReveal({ room }) {
   const stage = STAGES[room.stageIndex];
   const counts = stageCounts(stage, room.players);
   const total = Object.keys(room.players).length || 1;
-  const ranked = stage.choices.slice().sort((a, b) => counts[b[0]] - counts[a[0]]).slice(0, 10);
+  const ranked = stage.choices
+    .slice()
+    .sort((a, b) => counts[b[0]] - counts[a[0]])
+    .slice(0, 10);
   const isLast = room.stageIndex >= STAGES.length - 1;
   return (
     <div className="space-y-4">
@@ -424,7 +427,9 @@ function Timeline({ selections }) {
                 <li
                   key={id}
                   className={`rounded-lg px-2 py-1 text-xs ${
-                    faith ? "bg-emerald-100 font-semibold text-emerald-700" : "bg-slate-100 text-slate-600"
+                    faith
+                      ? "bg-emerald-100 font-semibold text-emerald-700"
+                      : "bg-slate-100 text-slate-600"
                   }`}
                 >
                   {c ? c[1] : id}
@@ -462,16 +467,26 @@ function HostResult({ room }) {
               <div className="flex items-center gap-3">
                 <span className="w-16 shrink-0 text-xs">信仰操練</span>
                 <div className="flex-1 overflow-hidden rounded-lg bg-slate-100">
-                  <div className="h-5 rounded-lg bg-emerald-600" style={{ width: `${(r.t.faith / r.selections) * 100}%` }} />
+                  <div
+                    className="h-5 rounded-lg bg-emerald-600"
+                    style={{ width: `${(r.t.faith / r.selections) * 100}%` }}
+                  />
                 </div>
-                <b className="w-10 text-right text-xs">{Math.round((r.t.faith / r.selections) * 100)}%</b>
+                <b className="w-10 text-right text-xs">
+                  {Math.round((r.t.faith / r.selections) * 100)}%
+                </b>
               </div>
               <div className="flex items-center gap-3">
                 <span className="w-16 shrink-0 text-xs">行義服事</span>
                 <div className="flex-1 overflow-hidden rounded-lg bg-slate-100">
-                  <div className="h-5 rounded-lg bg-amber-500" style={{ width: `${(r.t.righteousness / r.selections) * 100}%` }} />
+                  <div
+                    className="h-5 rounded-lg bg-amber-500"
+                    style={{ width: `${(r.t.righteousness / r.selections) * 100}%` }}
+                  />
                 </div>
-                <b className="w-10 text-right text-xs">{Math.round((r.t.righteousness / r.selections) * 100)}%</b>
+                <b className="w-10 text-right text-xs">
+                  {Math.round((r.t.righteousness / r.selections) * 100)}%
+                </b>
               </div>
             </div>
           ))}
@@ -495,7 +510,11 @@ function HostResult({ room }) {
             <Sparkles className="mr-1 inline h-4 w-4" />
             {personalAnalysis(hostStats)}
           </div>
-          <Button variant="outline" className="rounded-2xl" onClick={() => window.location.reload()}>
+          <Button
+            variant="outline"
+            className="rounded-2xl"
+            onClick={() => window.location.reload()}
+          >
             重新開始
           </Button>
         </CardContent>
@@ -522,12 +541,16 @@ function PlayerJoinForm({ room, joinHostId }) {
   return (
     <Card className="mx-auto max-w-md rounded-3xl border-0 shadow-sm">
       <CardContent className="space-y-3 p-6">
-        <span className="text-xs font-medium uppercase tracking-wider text-emerald-600">玩家加入</span>
+        <span className="text-xs font-medium uppercase tracking-wider text-emerald-600">
+          玩家加入
+        </span>
         <h2 className="text-xl font-bold">加入人生旅程</h2>
         <p className="text-sm text-slate-600">
           輸入暱稱後等待主持人開始。你的個人選擇會在最後回到自己的裝置上分析。
         </p>
-        {room.error && <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{room.error}</div>}
+        {room.error && (
+          <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{room.error}</div>
+        )}
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -601,9 +624,7 @@ function PlayerResult({ room }) {
           </div>
         </CardContent>
       </Card>
-      <Scripture>
-        如果現在是你真實的人生，你希望哪一項永遠不要從你的選擇中消失？
-      </Scripture>
+      <Scripture>如果現在是你真實的人生，你希望哪一項永遠不要從你的選擇中消失？</Scripture>
     </div>
   );
 }

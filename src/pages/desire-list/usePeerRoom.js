@@ -93,7 +93,9 @@ export function usePeerRoom() {
         if (phaseRef.current !== "playing") return;
         const stage = STAGES[stageIndexRef.current];
         const valid = new Set(stage.choices.map((c) => c[0]));
-        const chosen = (data.choices || []).filter((id) => valid.has(id)).slice(0, configRef.current.pickCount);
+        const chosen = (data.choices || [])
+          .filter((id) => valid.has(id))
+          .slice(0, configRef.current.pickCount);
         if (chosen.length === configRef.current.pickCount) {
           const p = playersRef.current[data.playerId];
           if (!p) return;
@@ -135,7 +137,9 @@ export function usePeerRoom() {
       setError("");
       setNickname(name);
       meIdRef.current = HOST_PLAYER_ID;
-      setPlayersSync({ [HOST_PLAYER_ID]: { id: HOST_PLAYER_ID, nickname: name, selections: {}, isHost: true } });
+      setPlayersSync({
+        [HOST_PLAYER_ID]: { id: HOST_PLAYER_ID, nickname: name, selections: {}, isHost: true },
+      });
 
       const peer = new Peer();
       peerRef.current = peer;
@@ -158,13 +162,19 @@ export function usePeerRoom() {
     });
   }, []);
 
-  const updateConfig = useCallback((patch) => setConfigSync((c) => ({ ...c, ...patch })), [setConfigSync]);
+  const updateConfig = useCallback(
+    (patch) => setConfigSync((c) => ({ ...c, ...patch })),
+    [setConfigSync],
+  );
 
   const setHostNickname = useCallback(
     (name) => {
       const n = name.trim() || "主持人";
       setNickname(n);
-      setPlayersSync((prev) => ({ ...prev, [HOST_PLAYER_ID]: { ...prev[HOST_PLAYER_ID], nickname: n } }));
+      setPlayersSync((prev) => ({
+        ...prev,
+        [HOST_PLAYER_ID]: { ...prev[HOST_PLAYER_ID], nickname: n },
+      }));
     },
     [setPlayersSync],
   );
@@ -189,16 +199,19 @@ export function usePeerRoom() {
   }, [broadcast, setPhaseSync, setStageIndexSync]);
 
   // 主持人在自己畫面切換選項。
-  const toggleHostChoice = useCallback((id) => {
-    const stageId = STAGES[stageIndexRef.current].id;
-    const pickCount = configRef.current.pickCount;
-    setMySelectionsSync((prev) => {
-      let sel = prev[stageId] || [];
-      if (sel.includes(id)) sel = sel.filter((x) => x !== id);
-      else if (sel.length < pickCount) sel = [...sel, id];
-      return { ...prev, [stageId]: sel };
-    });
-  }, [setMySelectionsSync]);
+  const toggleHostChoice = useCallback(
+    (id) => {
+      const stageId = STAGES[stageIndexRef.current].id;
+      const pickCount = configRef.current.pickCount;
+      setMySelectionsSync((prev) => {
+        let sel = prev[stageId] || [];
+        if (sel.includes(id)) sel = sel.filter((x) => x !== id);
+        else if (sel.length < pickCount) sel = [...sel, id];
+        return { ...prev, [stageId]: sel };
+      });
+    },
+    [setMySelectionsSync],
+  );
 
   const submitHostChoice = useCallback(() => {
     const stage = STAGES[stageIndexRef.current];
@@ -298,7 +311,9 @@ export function usePeerRoom() {
       peer.on("open", () => {
         const conn = peer.connect(targetHostId, { reliable: true });
         connRef.current = conn;
-        conn.on("open", () => conn.send({ type: "join", playerId: meIdRef.current, nickname: name }));
+        conn.on("open", () =>
+          conn.send({ type: "join", playerId: meIdRef.current, nickname: name }),
+        );
         conn.on("data", handlePlayerMessage);
         conn.on("error", () => setError("無法連接主持人。"));
       });
@@ -309,16 +324,19 @@ export function usePeerRoom() {
   );
 
   // 玩家在自己裝置切換選項。
-  const togglePlayerChoice = useCallback((id) => {
-    const stageId = STAGES[stageIndexRef.current].id;
-    const pickCount = configRef.current.pickCount;
-    setMySelectionsSync((prev) => {
-      let sel = prev[stageId] || [];
-      if (sel.includes(id)) sel = sel.filter((x) => x !== id);
-      else if (sel.length < pickCount) sel = [...sel, id];
-      return { ...prev, [stageId]: sel };
-    });
-  }, [setMySelectionsSync]);
+  const togglePlayerChoice = useCallback(
+    (id) => {
+      const stageId = STAGES[stageIndexRef.current].id;
+      const pickCount = configRef.current.pickCount;
+      setMySelectionsSync((prev) => {
+        let sel = prev[stageId] || [];
+        if (sel.includes(id)) sel = sel.filter((x) => x !== id);
+        else if (sel.length < pickCount) sel = [...sel, id];
+        return { ...prev, [stageId]: sel };
+      });
+    },
+    [setMySelectionsSync],
+  );
 
   const submitPlayerChoice = useCallback(() => {
     const stage = STAGES[stageIndexRef.current];
@@ -330,12 +348,32 @@ export function usePeerRoom() {
 
   return {
     // state
-    role, phase, stageIndex, config, players, mySelections, roomCode, hostId, nickname, error, isDemo,
+    role,
+    phase,
+    stageIndex,
+    config,
+    players,
+    mySelections,
+    roomCode,
+    hostId,
+    nickname,
+    error,
+    isDemo,
     hostPlayerId: HOST_PLAYER_ID,
     // host actions
-    setupHost, setHostNickname, updateConfig, addDemoPlayers, startGame,
-    toggleHostChoice, submitHostChoice, fillDemoSelections, reveal, advanceStage,
+    setupHost,
+    setHostNickname,
+    updateConfig,
+    addDemoPlayers,
+    startGame,
+    toggleHostChoice,
+    submitHostChoice,
+    fillDemoSelections,
+    reveal,
+    advanceStage,
     // player actions
-    joinRoom, togglePlayerChoice, submitPlayerChoice,
+    joinRoom,
+    togglePlayerChoice,
+    submitPlayerChoice,
   };
 }
