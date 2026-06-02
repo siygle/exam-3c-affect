@@ -38,20 +38,6 @@ export function statsForSelections(selections) {
   return { totals, faithStages, righteousnessStages };
 }
 
-// 跨所有玩家、所有階段的分類總計。
-export function aggregateByCategory(players) {
-  const totals = EMPTY_TOTALS();
-  Object.values(players).forEach((p) =>
-    STAGES.forEach((stage) =>
-      (p.selections?.[stage.id] || []).forEach((id) => {
-        const c = stage.choices.find((x) => x[0] === id);
-        if (c) totals[c[3]]++;
-      }),
-    ),
-  );
-  return totals;
-}
-
 // 每個階段的分類計數與該階段被選總數（selections 至少為 1 以免除以 0）。
 export function stageCategoryPercents(players) {
   return STAGES.map((stage) => {

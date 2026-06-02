@@ -504,13 +504,14 @@ function HostResult({ room }) {
   );
 }
 
-function Waiting({ title, text }) {
+function Waiting({ title, text, error }) {
   return (
     <Card className="mx-auto max-w-md rounded-3xl border-0 shadow-sm">
       <CardContent className="space-y-3 p-8 text-center">
         <div className="mx-auto h-12 w-12 animate-pulse rounded-full bg-emerald-200" />
         <h2 className="text-xl font-bold">{title}</h2>
         <p className="text-sm text-slate-600">{text}</p>
+        {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{error}</p>}
       </CardContent>
     </Card>
   );
@@ -610,13 +611,15 @@ function PlayerResult({ room }) {
 function PlayerView({ room, joinHostId }) {
   // 尚未送出 join 表單（role 還沒設定為 player）。
   if (room.role !== "player") return <PlayerJoinForm room={room} joinHostId={joinHostId} />;
-  if (room.phase === "lobby") return <Waiting title="已加入房間" text="等待主持人開始遊戲。" />;
+  if (room.phase === "lobby")
+    return <Waiting title="已加入房間" text="等待主持人開始遊戲。" error={room.error} />;
   if (room.phase === "playing") return <PlayerChoiceScreen room={room} />;
   if (room.phase === "submitted")
-    return <Waiting title="已提交選擇" text="等待所有玩家完成這個人生階段。" />;
-  if (room.phase === "wait") return <Waiting title="本階段已完成" text="主持人正在公布匿名統計。" />;
+    return <Waiting title="已提交選擇" text="等待所有玩家完成這個人生階段。" error={room.error} />;
+  if (room.phase === "wait")
+    return <Waiting title="本階段已完成" text="主持人正在公布匿名統計。" error={room.error} />;
   if (room.phase === "result") return <PlayerResult room={room} />;
-  return <Waiting title="請稍候" text="主持人正在整理匿名統計。" />;
+  return <Waiting title="請稍候" text="主持人正在整理匿名統計。" error={room.error} />;
 }
 
 export default function DesireList({ onBack }) {

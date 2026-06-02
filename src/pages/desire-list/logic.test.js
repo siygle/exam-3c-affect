@@ -4,7 +4,6 @@ import { STAGES } from "./data.js";
 import {
   stageCounts,
   statsForSelections,
-  aggregateByCategory,
   stageCategoryPercents,
   personalAnalysis,
 } from "./logic.js";
@@ -32,12 +31,6 @@ test("statsForSelections 累計各分類並記錄出現信仰/行義的階段", 
   assert.equal(stats.totals.possession, 1); // allowance
   assert.deepEqual(stats.faithStages.sort(), ["adult", "student"]);
   assert.deepEqual(stats.righteousnessStages.sort(), ["adult", "student"]);
-});
-
-test("aggregateByCategory 跨所有階段加總分類", () => {
-  const totals = aggregateByCategory(players);
-  assert.equal(totals.faith, 4); // a: worship+prayer, b: worship+devotion
-  assert.equal(totals.possession, 2); // a+b allowance
 });
 
 test("stageCategoryPercents 每階段回傳分類計數與選擇總數", () => {

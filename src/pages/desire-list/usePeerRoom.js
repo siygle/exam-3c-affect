@@ -260,7 +260,9 @@ export function usePeerRoom() {
       if (data.type === "joined") {
         setConfigSync(data.config);
         setStageIndexSync(data.stageIndex);
-        setPhaseSync(data.phase === "playing" ? "playing" : "lobby");
+        if (data.phase === "playing") setPhaseSync("playing");
+        else if (data.phase === "reveal" || data.phase === "result") setPhaseSync("wait");
+        else setPhaseSync("lobby");
       } else if (data.type === "stage") {
         setConfigSync(data.config);
         setStageIndexSync(data.stageIndex);
