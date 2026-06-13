@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LOGIC_PICK, LOGIC_POOL } from "./data";
+import type { LogicQuestion } from "./data";
 
-function pickQuestions() {
+function pickQuestions(): LogicQuestion[] {
   const indices = LOGIC_POOL.map((_, i) => i);
   for (let i = indices.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -10,10 +11,20 @@ function pickQuestions() {
   return indices.slice(0, LOGIC_PICK).map((i) => LOGIC_POOL[i]);
 }
 
-export default function LogicTask({ onProgress }) {
+interface TaskProgress {
+  score: number;
+  total: number;
+  completed: boolean;
+}
+
+interface LogicTaskProps {
+  onProgress: (progress: TaskProgress) => void;
+}
+
+export default function LogicTask({ onProgress }: LogicTaskProps) {
   const questions = useMemo(pickQuestions, []);
   const [current, setCurrent] = useState(0);
-  const [answers, setAnswers] = useState([]);
+  const [answers, setAnswers] = useState<number[]>([]);
 
   const total = questions.length;
   const correctCount = answers.filter((a, i) => a === questions[i].answerIndex).length;
@@ -27,7 +38,7 @@ export default function LogicTask({ onProgress }) {
     });
   }, [correctCount, total, finished, onProgress]);
 
-  const pick = (optionIndex) => {
+  const pick = (optionIndex: number) => {
     if (answers[current] !== undefined) return;
     const next = [...answers];
     next[current] = optionIndex;

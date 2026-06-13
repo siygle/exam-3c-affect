@@ -1,14 +1,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import path from "path";
+import { fileURLToPath } from "node:url";
 
 export default defineConfig({
   base: process.env.GITHUB_ACTIONS ? "/exam-3c-affect/" : "/",
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      "@": path.resolve(process.cwd(), "src"),
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
 });

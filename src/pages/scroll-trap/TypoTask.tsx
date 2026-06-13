@@ -1,13 +1,24 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TYPO_ARTICLE_POOL } from "./data";
+import type { ArticleChar } from "./data";
 
-export default function TypoTask({ onProgress }) {
+interface TaskProgress {
+  score: number;
+  total: number;
+  completed: boolean;
+}
+
+interface TypoTaskProps {
+  onProgress: (progress: TaskProgress) => void;
+}
+
+export default function TypoTask({ onProgress }: TypoTaskProps) {
   // 每次掛載隨機抽一篇文章
-  const article = useMemo(
+  const article = useMemo<ArticleChar[]>(
     () => TYPO_ARTICLE_POOL[Math.floor(Math.random() * TYPO_ARTICLE_POOL.length)],
     [],
   );
-  const [marked, setMarked] = useState(() => new Set());
+  const [marked, setMarked] = useState<Set<number>>(() => new Set());
 
   const totalTypos = useMemo(() => article.filter((s) => s.typo).length, [article]);
 
@@ -29,7 +40,7 @@ export default function TypoTask({ onProgress }) {
     });
   }, [found, wrongMarks, totalTypos, onProgress]);
 
-  const toggle = (idx) => {
+  const toggle = (idx: number) => {
     setMarked((prev) => {
       const next = new Set(prev);
       if (next.has(idx)) next.delete(idx);

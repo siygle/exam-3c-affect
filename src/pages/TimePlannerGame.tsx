@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { ChangeEvent, ComponentType, SVGProps } from "react";
 import { motion } from "framer-motion";
 import {
   Clock,
@@ -31,7 +32,108 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-const ROLES = [
+type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
+
+type TaskType =
+  | "important"
+  | "health"
+  | "relationship"
+  | "temptation"
+  | "faith"
+  | "buffer"
+  | "fixed"
+  | "routine";
+
+type RoleId = "student" | "worker" | "freelancer";
+
+interface Role {
+  id: RoleId;
+  name: string;
+  description: string;
+}
+
+interface Task {
+  id: string;
+  name: string;
+  hours: number;
+  energy: number;
+  importance: number;
+  pressure: number;
+  type: TaskType;
+  fixed?: boolean;
+  repeatable?: boolean;
+  custom?: boolean;
+  icon?: IconComponent;
+  description: string;
+}
+
+interface ScheduledTask extends Task {
+  instanceId: string;
+}
+
+interface GameEventEffect {
+  needBuffer?: number;
+  stress?: number;
+  happiness?: number;
+  relationship?: number;
+  sleepCheck?: boolean;
+  faithCheck?: boolean;
+  faithOpportunity?: boolean;
+  bonusBuffer?: number;
+}
+
+interface GameEvent {
+  id: string;
+  title: string;
+  description: string;
+  effect: GameEventEffect;
+}
+
+interface Scores {
+  completion: number;
+  health: number;
+  faith: number;
+  satisfaction: number;
+  stress: number;
+}
+
+interface Personality {
+  title: string;
+  subtitle: string;
+  advice: string;
+}
+
+type RequirementId = "fullness" | "rest" | "progress";
+
+interface RequirementDef {
+  id: RequirementId;
+  label: string;
+  icon: IconComponent;
+  hint: string;
+}
+
+type Requirements = Record<RequirementId, number>;
+
+interface Contribution {
+  key: RequirementId;
+  amount: number;
+}
+
+interface CustomTaskForm {
+  name: string;
+  hours: number | string;
+  type: TaskType;
+  importance: number | string;
+  pressure: number | string;
+  description: string;
+  repeatable: boolean;
+}
+
+interface TimePlannerGameProps {
+  onBack?: () => void;
+}
+
+const ROLES: Role[] = [
   {
     id: "student",
     name: "學生的一天",
@@ -49,7 +151,7 @@ const ROLES = [
   },
 ];
 
-const BASE_TASKS = [
+const BASE_TASKS: Task[] = [
   {
     id: "sleep",
     name: "睡覺",
@@ -134,7 +236,7 @@ const BASE_TASKS = [
   },
 ];
 
-const ROLE_TASKS = {
+const ROLE_TASKS: Record<RoleId, Task[]> = {
   student: [
     {
       id: "club",
@@ -210,7 +312,7 @@ const ROLE_TASKS = {
   ],
 };
 
-const EVENTS = [
+const EVENTS: GameEvent[] = [
   {
     id: "phone-trap",
     title: "通知一直跳",
@@ -255,7 +357,7 @@ const EVENTS = [
   },
 ];
 
-const TYPE_STYLE = {
+const TYPE_STYLE: Record<TaskType, string> = {
   important: "bg-red-100 text-red-700 border-red-200",
   health: "bg-emerald-100 text-emerald-700 border-emerald-200",
   relationship: "bg-sky-100 text-sky-700 border-sky-200",
@@ -266,7 +368,7 @@ const TYPE_STYLE = {
   routine: "bg-stone-100 text-stone-700 border-stone-200",
 };
 
-const TYPE_LABEL = {
+const TYPE_LABEL: Record<TaskType, string> = {
   important: "重要",
   health: "健康",
   relationship: "人際",
@@ -277,7 +379,7 @@ const TYPE_LABEL = {
   routine: "例行",
 };
 
-const CUSTOM_TASK_TYPES = [
+const CUSTOM_TASK_TYPES: TaskType[] = [
   "important",
   "health",
   "relationship",
@@ -287,11 +389,11 @@ const CUSTOM_TASK_TYPES = [
   "routine",
 ];
 
-function clamp(value, min = 0, max = 100) {
+function clamp(value: number, min = 0, max = 100): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function getPersonality(scores) {
+function getPersonality(scores: Scores): Personality {
   const { completion, health, faith, satisfaction, stress } = scores;
   if (completion >= 75 && faith >= 60 && health >= 60) {
     return {
@@ -335,7 +437,7 @@ function getPersonality(scores) {
   };
 }
 
-const REQUIREMENT_DEFS = [
+const REQUIREMENT_DEFS: RequirementDef[] = [
   { id: "fullness", label: "飽食", icon: Utensils, hint: "排「吃飯與整理」就能達標。" },
   { id: "rest", label: "體力", icon: BatteryFull, hint: "至少 7 小時睡眠才會滿。" },
   {
@@ -346,8 +448,8 @@ const REQUIREMENT_DEFS = [
   },
 ];
 
-function getContributions(task) {
-  const out = [];
+function getContributions(task: Task): Contribution[] {
+  const out: Contribution[] = [];
   if (task.id === "meals") out.push({ key: "fullness", amount: 100 });
   if (task.id === "sleep") {
     out.push({ key: "rest", amount: Math.min(100, Math.round((task.hours / 7) * 100)) });
@@ -358,7 +460,7 @@ function getContributions(task) {
   return out;
 }
 
-function computeRequirements(schedule) {
+function computeRequirements(schedule: ScheduledTask[]): Requirements {
   const sleepHours = schedule.filter((s) => s.id === "sleep").reduce((sum, s) => sum + s.hours, 0);
   const hasMeals = schedule.some((s) => s.id === "meals");
   const importantHours = schedule
@@ -372,7 +474,15 @@ function computeRequirements(schedule) {
   };
 }
 
-function ScoreBar({ label, value, icon: Icon }) {
+function ScoreBar({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value: number;
+  icon: IconComponent;
+}) {
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-sm">
@@ -392,7 +502,7 @@ function ScoreBar({ label, value, icon: Icon }) {
   );
 }
 
-function RequirementMeter({ def, value }) {
+function RequirementMeter({ def, value }: { def: RequirementDef; value: number }) {
   const met = value >= 100;
   const Icon = def.icon;
   return (
@@ -418,13 +528,13 @@ function RequirementMeter({ def, value }) {
   );
 }
 
-export default function TimePlannerGame({ onBack }) {
-  const [roleId, setRoleId] = useState("student");
-  const [schedule, setSchedule] = useState([]);
-  const [eventCards, setEventCards] = useState([]);
+export default function TimePlannerGame({ onBack }: TimePlannerGameProps) {
+  const [roleId, setRoleId] = useState<RoleId>("student");
+  const [schedule, setSchedule] = useState<ScheduledTask[]>([]);
+  const [eventCards, setEventCards] = useState<GameEvent[]>([]);
   const [showResult, setShowResult] = useState(false);
-  const [customTasks, setCustomTasks] = useState([]);
-  const [customTask, setCustomTask] = useState({
+  const [customTasks, setCustomTasks] = useState<Task[]>([]);
+  const [customTask, setCustomTask] = useState<CustomTaskForm>({
     name: "",
     hours: 1,
     type: "routine",
@@ -435,7 +545,7 @@ export default function TimePlannerGame({ onBack }) {
   });
 
   const role = ROLES.find((item) => item.id === roleId);
-  const tasks = useMemo(
+  const tasks = useMemo<Task[]>(
     () => [...BASE_TASKS, ...(ROLE_TASKS[roleId] || []), ...customTasks],
     [roleId, customTasks],
   );
@@ -445,7 +555,7 @@ export default function TimePlannerGame({ onBack }) {
   const allRequirementsMet = REQUIREMENT_DEFS.every((d) => requirements[d.id] >= 100);
   const unmetLabels = REQUIREMENT_DEFS.filter((d) => requirements[d.id] < 100).map((d) => d.label);
   // 把對門檻有貢獻的卡排到最上面（讓玩家先看到「必須選」的卡）
-  const sortedTasks = useMemo(() => {
+  const sortedTasks = useMemo<Task[]>(() => {
     return [...tasks].sort((a, b) => {
       const ac = getContributions(a).length;
       const bc = getContributions(b).length;
@@ -453,12 +563,12 @@ export default function TimePlannerGame({ onBack }) {
     });
   }, [tasks]);
 
-  const taskCounts = schedule.reduce((acc, item) => {
+  const taskCounts = schedule.reduce<Record<string, number>>((acc, item) => {
     acc[item.id] = (acc[item.id] || 0) + 1;
     return acc;
   }, {});
 
-  const addTask = (task) => {
+  const addTask = (task: Task) => {
     if (!task.repeatable && taskCounts[task.id]) return;
     if (freeHours < task.hours) return;
     setSchedule((prev) => [
@@ -472,7 +582,7 @@ export default function TimePlannerGame({ onBack }) {
     const name = customTask.name.trim();
     if (!name) return;
     const hours = clamp(Number(customTask.hours) || 1, 1, 12);
-    const task = {
+    const task: Task = {
       id: `custom-${Date.now()}-${Math.random()}`,
       name,
       hours,
@@ -496,13 +606,13 @@ export default function TimePlannerGame({ onBack }) {
     });
   };
 
-  const removeCustomTask = (taskId) => {
+  const removeCustomTask = (taskId: string) => {
     setCustomTasks((prev) => prev.filter((task) => task.id !== taskId));
     setSchedule((prev) => prev.filter((item) => item.id !== taskId));
     setShowResult(false);
   };
 
-  const removeTask = (instanceId) => {
+  const removeTask = (instanceId: string) => {
     setSchedule((prev) => prev.filter((item) => item.instanceId !== instanceId));
     setShowResult(false);
   };
@@ -519,7 +629,7 @@ export default function TimePlannerGame({ onBack }) {
     setShowResult(true);
   };
 
-  const scores = useMemo(() => {
+  const scores = useMemo<Scores>(() => {
     const importantTasks = tasks.filter((t) => t.importance >= 4 && t.type !== "temptation");
     const importantTotal = importantTasks.reduce((sum, t) => sum + t.importance + t.pressure, 0);
     const importantDone = importantTasks.reduce((sum, t) => {
@@ -574,7 +684,7 @@ export default function TimePlannerGame({ onBack }) {
       35 +
         temptationHours * 10 +
         relationshipHours * 12 +
-        exerciseDone * 10 +
+        (exerciseDone ? 1 : 0) * 10 +
         happinessBonus * 5 +
         Math.min(faithHours, 2) * 6 -
         Math.max(0, 6 - sleepHours) * 10,
@@ -605,7 +715,7 @@ export default function TimePlannerGame({ onBack }) {
 
   const personality = getPersonality(scores);
 
-  const timelineBlocks = [];
+  const timelineBlocks: (ScheduledTask | null)[] = [];
   schedule.forEach((item) => {
     for (let i = 0; i < item.hours; i += 1) {
       timelineBlocks.push(item);
@@ -678,7 +788,9 @@ export default function TimePlannerGame({ onBack }) {
                 </h2>
                 <input
                   value={customTask.name}
-                  onChange={(e) => setCustomTask((prev) => ({ ...prev, name: e.target.value }))}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setCustomTask((prev) => ({ ...prev, name: e.target.value }))
+                  }
                   placeholder="任務名稱，例如：詩歌練習"
                   className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-500"
                 />
@@ -690,7 +802,7 @@ export default function TimePlannerGame({ onBack }) {
                       min="1"
                       max="12"
                       value={customTask.hours}
-                      onChange={(e) =>
+                      onChange={(e: ChangeEvent<HTMLInputElement>) =>
                         setCustomTask((prev) => ({ ...prev, hours: e.target.value }))
                       }
                       className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500"
@@ -700,7 +812,9 @@ export default function TimePlannerGame({ onBack }) {
                     類型
                     <select
                       value={customTask.type}
-                      onChange={(e) => setCustomTask((prev) => ({ ...prev, type: e.target.value }))}
+                      onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                        setCustomTask((prev) => ({ ...prev, type: e.target.value as TaskType }))
+                      }
                       className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500"
                     >
                       {CUSTOM_TASK_TYPES.map((type) => (
@@ -717,7 +831,7 @@ export default function TimePlannerGame({ onBack }) {
                       min="1"
                       max="5"
                       value={customTask.importance}
-                      onChange={(e) =>
+                      onChange={(e: ChangeEvent<HTMLInputElement>) =>
                         setCustomTask((prev) => ({ ...prev, importance: e.target.value }))
                       }
                       className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500"
@@ -730,7 +844,7 @@ export default function TimePlannerGame({ onBack }) {
                       min="0"
                       max="5"
                       value={customTask.pressure}
-                      onChange={(e) =>
+                      onChange={(e: ChangeEvent<HTMLInputElement>) =>
                         setCustomTask((prev) => ({ ...prev, pressure: e.target.value }))
                       }
                       className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500"
@@ -739,7 +853,7 @@ export default function TimePlannerGame({ onBack }) {
                 </div>
                 <textarea
                   value={customTask.description}
-                  onChange={(e) =>
+                  onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
                     setCustomTask((prev) => ({ ...prev, description: e.target.value }))
                   }
                   placeholder="任務描述，可留空"
@@ -750,7 +864,7 @@ export default function TimePlannerGame({ onBack }) {
                   <input
                     type="checkbox"
                     checked={customTask.repeatable}
-                    onChange={(e) =>
+                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
                       setCustomTask((prev) => ({ ...prev, repeatable: e.target.checked }))
                     }
                   />
@@ -788,7 +902,7 @@ export default function TimePlannerGame({ onBack }) {
                 <div className="space-y-2">
                   {sortedTasks.map((task) => {
                     const disabled =
-                      (!task.repeatable && taskCounts[task.id]) || freeHours < task.hours;
+                      (!task.repeatable && Boolean(taskCounts[task.id])) || freeHours < task.hours;
                     const contribs = getContributions(task);
                     const TaskIcon = task.icon;
                     return (
@@ -866,7 +980,7 @@ export default function TimePlannerGame({ onBack }) {
                     </p>
                   </div>
                   <div className="rounded-2xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">
-                    {role.name}
+                    {role?.name}
                   </div>
                 </div>
 

@@ -1,6 +1,7 @@
-import React, { useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Bell, Eye, Hourglass, Play, RotateCcw, Smartphone, Trophy } from "lucide-react";
+import type { ChangeEvent, ComponentType, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -13,39 +14,55 @@ import NotificationToast from "./scroll-trap/NotificationToast";
 import { useCountdown } from "./scroll-trap/useCountdown";
 import { useGlanceTracker } from "./scroll-trap/useGlanceTracker";
 import { useNotifications } from "./scroll-trap/useNotifications";
+import type { NotificationMode } from "./scroll-trap/useNotifications";
 import { GAME_DURATION_SECONDS, NOTIFICATION_OPTIONS, TASK_OPTIONS } from "./scroll-trap/data";
 
-const TASK_COMPONENTS = {
+interface InfiniteScrollTrapProps {
+  onBack?: () => void;
+}
+
+type TaskId = "typo" | "diff" | "logic" | "puzzle";
+type Phase = "setup" | "playing" | "result";
+
+interface TaskProgress {
+  score: number;
+  total: number;
+  completed: boolean;
+}
+
+type TaskComponentProps = { onProgress: (progress: TaskProgress) => void };
+
+const TASK_COMPONENTS: Record<TaskId, ComponentType<TaskComponentProps>> = {
   typo: TypoTask,
   diff: DiffTask,
   logic: LogicTask,
   puzzle: PuzzleTask,
 };
 
-const TASK_LABEL = {
+const TASK_LABEL: Record<TaskId, string> = {
   typo: "找錯字",
   diff: "找不同",
   logic: "邏輯推理",
   puzzle: "拼圖",
 };
 
-function pickRandomTask() {
-  const ids = ["typo", "diff", "logic", "puzzle"];
+function pickRandomTask(): TaskId {
+  const ids: TaskId[] = ["typo", "diff", "logic", "puzzle"];
   return ids[Math.floor(Math.random() * ids.length)];
 }
 
-function resolveNotificationMode(setting) {
+function resolveNotificationMode(setting: NotificationMode): NotificationMode {
   if (setting === "random") return Math.random() < 0.7 ? "on" : "off";
   return setting;
 }
 
-function formatMmSs(totalSeconds) {
+function formatMmSs(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
   const s = totalSeconds % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-function buildReflection(percent) {
+function buildReflection(percent: number): string {
   if (percent < 5) {
     return "你幾乎沒被動態牆拉走。注意力是練出來的，你今天的專注力很可貴。";
   }
@@ -58,13 +75,15 @@ function buildReflection(percent) {
   return "動態牆把你的時間吃得不少。下次試試先把手機反過來或放遠一點，給自己一個安靜的環境。";
 }
 
-export default function InfiniteScrollTrap({ onBack }) {
-  const [phase, setPhase] = useState("setup");
-  const [taskSetting, setTaskSetting] = useState("random");
-  const [notificationSetting, setNotificationSetting] = useState("random");
-  const [activeTaskId, setActiveTaskId] = useState(null);
-  const [resolvedNotificationMode, setResolvedNotificationMode] = useState("off");
-  const [taskProgress, setTaskProgress] = useState({
+type TaskSetting = "random" | TaskId;
+
+export default function InfiniteScrollTrap({ onBack }: InfiniteScrollTrapProps) {
+  const [phase, setPhase] = useState<Phase>("setup");
+  const [taskSetting, setTaskSetting] = useState<TaskSetting>("random");
+  const [notificationSetting, setNotificationSetting] = useState<NotificationMode>("random");
+  const [activeTaskId, setActiveTaskId] = useState<TaskId | null>(null);
+  const [resolvedNotificationMode, setResolvedNotificationMode] = useState<NotificationMode>("off");
+  const [taskProgress, setTaskProgress] = useState<TaskProgress>({
     score: 0,
     total: 1,
     completed: false,
@@ -85,10 +104,10 @@ export default function InfiniteScrollTrap({ onBack }) {
     onExpire: handleExpire,
   });
 
-  const onTaskProgress = useCallback((p) => setTaskProgress(p), []);
+  const onTaskProgress = useCallback((p: TaskProgress) => setTaskProgress(p), []);
 
   const startGame = () => {
-    const id = taskSetting === "random" ? pickRandomTask() : taskSetting;
+    const id: TaskId = taskSetting === "random" ? pickRandomTask() : taskSetting;
     setActiveTaskId(id);
     setResolvedNotificationMode(resolveNotificationMode(notificationSetting));
     setTaskProgress({ score: 0, total: 1, completed: false });
@@ -174,7 +193,9 @@ export default function InfiniteScrollTrap({ onBack }) {
                   </span>
                   <select
                     value={taskSetting}
-                    onChange={(e) => setTaskSetting(e.target.value)}
+                    onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                      setTaskSetting(e.target.value as TaskSetting)
+                    }
                     className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-slate-500"
                   >
                     {TASK_OPTIONS.map((o) => (
@@ -190,7 +211,9 @@ export default function InfiniteScrollTrap({ onBack }) {
                   </span>
                   <select
                     value={notificationSetting}
-                    onChange={(e) => setNotificationSetting(e.target.value)}
+                    onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                      setNotificationSetting(e.target.value as NotificationMode)
+                    }
                     className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-slate-500"
                   >
                     {NOTIFICATION_OPTIONS.map((o) => (
@@ -264,7 +287,8 @@ export default function InfiniteScrollTrap({ onBack }) {
             <Card className="rounded-3xl border-0 shadow-sm">
               <CardContent className="space-y-3 p-4 md:p-6">
                 <div className="flex items-center gap-2 text-sm text-slate-500">
-                  <Trophy className="h-4 w-4" /> 任務結果（{TASK_LABEL[activeTaskId]}）
+                  <Trophy className="h-4 w-4" /> 任務結果（
+                  {activeTaskId ? TASK_LABEL[activeTaskId] : ""}）
                 </div>
                 <div className="grid gap-3 md:grid-cols-3">
                   <Stat
@@ -303,7 +327,7 @@ export default function InfiniteScrollTrap({ onBack }) {
       <NotificationToast
         toasts={notifications.toasts}
         onDismiss={notifications.dismiss}
-        onClick={(id) => {
+        onClick={(id: number) => {
           glance.onActivity();
           notifications.handleToastClick(id);
         }}
@@ -312,7 +336,14 @@ export default function InfiniteScrollTrap({ onBack }) {
   );
 }
 
-function Stat({ label, value, unit, light }) {
+interface StatProps {
+  label: ReactNode;
+  value: ReactNode;
+  unit?: ReactNode;
+  light?: boolean;
+}
+
+function Stat({ label, value, unit, light }: StatProps) {
   return (
     <div className={`rounded-2xl p-4 ${light ? "bg-slate-50" : "bg-white/10"}`}>
       <div className={`text-xs ${light ? "text-slate-500" : "text-slate-200"}`}>{label}</div>

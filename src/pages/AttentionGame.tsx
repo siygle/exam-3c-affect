@@ -1,10 +1,29 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Eye, Play, RotateCcw, MessageSquare, Lightbulb, Newspaper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-const ROUNDS = [
+type OptionType = "neutral" | "inflammatory" | "positive";
+type Phase = "intro" | "round" | "reveal";
+
+interface RoundOption {
+  text: string;
+  type: OptionType;
+}
+
+interface Round {
+  prompt: string;
+  options: RoundOption[];
+}
+
+type Totals = Record<OptionType, number>;
+
+interface AttentionGameProps {
+  onBack?: () => void;
+}
+
+const ROUNDS: Round[] = [
   {
     prompt: "如果現在你在滑手機，看到這三則，會點哪一則？",
     options: [
@@ -47,24 +66,24 @@ const ROUNDS = [
   },
 ];
 
-const MARKERS = ["A", "B", "C", "D"];
+const MARKERS: string[] = ["A", "B", "C", "D"];
 
-const TYPE_LABEL = {
+const TYPE_LABEL: Record<OptionType, string> = {
   inflammatory: "誇張・衝突",
   neutral: "平淡・事實",
   positive: "正面・溫馨",
 };
 
-const TYPE_BAR = {
+const TYPE_BAR: Record<OptionType, string> = {
   inflammatory: "bg-rose-500",
   neutral: "bg-slate-500",
   positive: "bg-emerald-500",
 };
 
-const DISPLAY_ORDER = ["inflammatory", "neutral", "positive"];
+const DISPLAY_ORDER: OptionType[] = ["inflammatory", "neutral", "positive"];
 
-function shuffleIndices(n) {
-  const arr = Array.from({ length: n }, (_, i) => i);
+function shuffleIndices(n: number): number[] {
+  const arr: number[] = Array.from({ length: n }, (_, i) => i);
   for (let i = arr.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -72,11 +91,11 @@ function shuffleIndices(n) {
   return arr;
 }
 
-function emptyVotes() {
+function emptyVotes(): number[][] {
   return ROUNDS.map((r) => r.options.map(() => 0));
 }
 
-function buildReflection(winner) {
+function buildReflection(winner: OptionType): string[] {
   if (winner === "inflammatory") {
     return [
       "「誇張、衝突」的訊息得到最多票。",
@@ -101,14 +120,14 @@ function buildReflection(winner) {
   ];
 }
 
-export default function AttentionGame({ onBack }) {
-  const [phase, setPhase] = useState("intro");
-  const [currentRound, setCurrentRound] = useState(0);
-  const [votes, setVotes] = useState(emptyVotes);
-  const [shuffleOrder, setShuffleOrder] = useState(() => shuffleIndices(3));
+export default function AttentionGame({ onBack }: AttentionGameProps) {
+  const [phase, setPhase] = useState<Phase>("intro");
+  const [currentRound, setCurrentRound] = useState<number>(0);
+  const [votes, setVotes] = useState<number[][]>(emptyVotes);
+  const [shuffleOrder, setShuffleOrder] = useState<number[]>(() => shuffleIndices(3));
 
   const round = ROUNDS[currentRound];
-  const currentTotal = votes[currentRound].reduce((a, b) => a + b, 0);
+  const currentTotal = votes[currentRound].reduce((a: number, b: number) => a + b, 0);
   const isLastRound = currentRound === ROUNDS.length - 1;
 
   const start = () => {
@@ -118,7 +137,7 @@ export default function AttentionGame({ onBack }) {
     setPhase("round");
   };
 
-  const vote = (origIdx) => {
+  const vote = (origIdx: number) => {
     setVotes((prev) => {
       const next = prev.map((row) => [...row]);
       next[currentRound][origIdx] += 1;
@@ -150,10 +169,10 @@ export default function AttentionGame({ onBack }) {
     setPhase("intro");
   };
 
-  const totals = useMemo(() => {
-    const acc = { neutral: 0, inflammatory: 0, positive: 0 };
-    ROUNDS.forEach((r, ri) => {
-      r.options.forEach((opt, oi) => {
+  const totals = useMemo<Totals>(() => {
+    const acc: Totals = { neutral: 0, inflammatory: 0, positive: 0 };
+    ROUNDS.forEach((r: Round, ri: number) => {
+      r.options.forEach((opt: RoundOption, oi: number) => {
         acc[opt.type] += votes[ri][oi];
       });
     });
@@ -163,8 +182,8 @@ export default function AttentionGame({ onBack }) {
   const grandTotal = totals.neutral + totals.inflammatory + totals.positive;
   const maxVal = Math.max(totals.neutral, totals.inflammatory, totals.positive, 1);
 
-  const winner = useMemo(() => {
-    let w = "neutral";
+  const winner = useMemo<OptionType>(() => {
+    let w: OptionType = "neutral";
     if (totals.inflammatory > totals[w]) w = "inflammatory";
     if (totals.positive > totals[w]) w = "positive";
     return w;
@@ -246,7 +265,7 @@ export default function AttentionGame({ onBack }) {
                   </p>
                 </div>
                 <div className="space-y-3">
-                  {shuffleOrder.map((origIdx, displayIdx) => {
+                  {shuffleOrder.map((origIdx: number, displayIdx: number) => {
                     const opt = round.options[origIdx];
                     const count = votes[currentRound][origIdx];
                     return (
@@ -300,7 +319,7 @@ export default function AttentionGame({ onBack }) {
 
             <Card className="rounded-3xl border-0 shadow-sm">
               <CardContent className="space-y-4 p-5 md:p-6">
-                {DISPLAY_ORDER.map((type) => {
+                {DISPLAY_ORDER.map((type: OptionType) => {
                   const count = totals[type];
                   const pct = grandTotal > 0 ? Math.round((count / grandTotal) * 100) : 0;
                   const width = grandTotal > 0 ? (count / maxVal) * 100 : 0;
@@ -337,7 +356,7 @@ export default function AttentionGame({ onBack }) {
                   <Lightbulb className="h-4 w-4" />
                   <span className="font-semibold">怎麼看這個結果</span>
                 </div>
-                {buildReflection(winner).map((para, i) => (
+                {buildReflection(winner).map((para: string, i: number) => (
                   <p key={i}>{para}</p>
                 ))}
               </CardContent>

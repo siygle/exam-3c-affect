@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
-export function useCountdown(totalSeconds, { onExpire } = {}) {
+interface UseCountdownOptions {
+  onExpire?: () => void;
+}
+
+export function useCountdown(totalSeconds: number, { onExpire }: UseCountdownOptions = {}) {
   const [remaining, setRemaining] = useState(totalSeconds);
   const [running, setRunning] = useState(false);
   const onExpireRef = useRef(onExpire);

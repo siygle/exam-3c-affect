@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const GOAL = [1, 2, 3, 4, 5, 6, 7, 8, 0];
 
-function indexToCoord(i) {
+function indexToCoord(i: number): { r: number; c: number } {
   return { r: Math.floor(i / 3), c: i % 3 };
 }
 
-function neighbors(i) {
+function neighbors(i: number): number[] {
   const { r, c } = indexToCoord(i);
-  const out = [];
+  const out: number[] = [];
   if (r > 0) out.push(i - 3);
   if (r < 2) out.push(i + 3);
   if (c > 0) out.push(i - 1);
@@ -16,7 +16,7 @@ function neighbors(i) {
   return out;
 }
 
-function shuffleFromGoal(steps = 80) {
+function shuffleFromGoal(steps = 80): number[] {
   const tiles = [...GOAL];
   let emptyIdx = tiles.indexOf(0);
   let lastEmpty = -1;
@@ -30,8 +30,19 @@ function shuffleFromGoal(steps = 80) {
   return tiles;
 }
 
-export default function PuzzleTask({ onProgress }) {
-  const [tiles, setTiles] = useState(() => shuffleFromGoal());
+interface TaskProgress {
+  score: number;
+  total: number;
+  completed: boolean;
+  extra?: { moves: number };
+}
+
+interface PuzzleTaskProps {
+  onProgress: (progress: TaskProgress) => void;
+}
+
+export default function PuzzleTask({ onProgress }: PuzzleTaskProps) {
+  const [tiles, setTiles] = useState<number[]>(() => shuffleFromGoal());
   const [moves, setMoves] = useState(0);
 
   const solved = useMemo(() => tiles.every((t, i) => t === GOAL[i]), [tiles]);
@@ -45,7 +56,7 @@ export default function PuzzleTask({ onProgress }) {
     });
   }, [solved, moves, onProgress]);
 
-  const onTileClick = (idx) => {
+  const onTileClick = (idx: number) => {
     if (solved) return;
     const emptyIdx = tiles.indexOf(0);
     if (!neighbors(idx).includes(emptyIdx)) return;

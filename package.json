@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test \"src/**/*.test.js\"",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
@@ -15,18 +16,22 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "latest",
-    "@vitejs/plugin-react": "latest",
+    "@tanstack/react-router": "latest",
+    "@vitejs/plugin-react": "^5.0.4",
     "framer-motion": "latest",
     "lucide-react": "latest",
-    "peerjs": "~1.5.5",
-    "qrcode": "~1.5.4",
     "react": "latest",
     "react-dom": "latest",
     "tailwindcss": "latest",
-    "vite": "latest"
+    "vite": "npm:rolldown-vite@latest"
   },
   "devDependencies": {
+    "@tanstack/react-router-devtools": "latest",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
     "oxfmt": "^0.52.0",
-    "oxlint": "^1.67.0"
+    "oxlint": "^1.67.0",
+    "typescript": "latest"
   }
 }

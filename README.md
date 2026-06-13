@@ -1,6 +1,6 @@
 # 24 格人生｜互動式時間安排測試
 
-這是一個 React + Vite 製作的互動式小遊戲 prototype。玩家可以選擇角色、安排 24 小時任務、建立自定義任務卡、抽突發事件，最後得到完成度、健康度、信仰值、滿意度、壓力值與時間管理人格分析。
+這是一個 React + TypeScript 製作的互動式小遊戲 prototype，以 [TanStack Router](https://tanstack.com/router) 處理路由，建置工具採用 [rolldown-vite](https://vitejs.dev/)（Rolldown 驅動的 Vite），並使用 [oxlint](https://oxc.rs/)、oxfmt 作為 lint／format 工具鏈。玩家可以選擇角色、安排 24 小時任務、建立自定義任務卡、抽突發事件，最後得到完成度、健康度、信仰值、滿意度、壓力值與時間管理人格分析。
 
 ## 使用方式
 
@@ -28,14 +28,16 @@ npm run build
 ```txt
 index.html
 package.json
-vite.config.js
+tsconfig.json
+vite.config.ts
 src/
-  App.jsx
-  main.jsx
+  main.tsx          # 進入點，掛載 RouterProvider
+  router.tsx        # TanStack Router 路由表（hash history）
   index.css
   components/ui/
-    button.jsx
-    card.jsx
+    button.tsx
+    card.tsx
+  pages/            # 各小遊戲頁面（.tsx）
 ```
 
 ## 主要功能
@@ -49,4 +51,4 @@ src/
 
 ## 備註
 
-目前這版是可玩的 prototype，多數遊戲為單機課堂模式；「渴望清單：人生三階段」為多人連線遊戲（PeerJS 點對點，需部署為公開 HTTPS 網址才能讓手機掃 QR 加入，本機可用示範玩家測試）。尚未加入後端、登入與跨場次資料儲存。自定義任務卡只會存在於當前瀏覽器狀態，重新整理後會消失。
+目前這版是可玩的 prototype，所有遊戲皆為單機課堂模式。尚未加入後端、登入與跨場次資料儲存。自定義任務卡只會存在於當前瀏覽器狀態，重新整理後會消失。

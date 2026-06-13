@@ -1,9 +1,23 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, MessageCircle, Share2, Bell, Eye, ChevronDown } from "lucide-react";
+import type { MouseEvent, PointerEvent } from "react";
 import { FEED_POSTS } from "./data";
+import type { FeedPost as FeedPostData, PostImage } from "./data";
 
-function pickRandomPost(usedIds) {
+interface FeedItem extends FeedPostData {
+  id: string;
+  likes: number;
+  comments: number;
+}
+
+interface FakeFeedProps {
+  onPointerEnter?: (isMouse: boolean) => void;
+  onPointerLeave?: (isMouse: boolean) => void;
+  onActivity?: () => void;
+}
+
+function pickRandomPost(usedIds: Set<string>): FeedItem {
   const pool = FEED_POSTS.filter((p) => !usedIds.has(p.name));
   const source = pool.length > 0 ? pool : FEED_POSTS;
   const post = source[Math.floor(Math.random() * source.length)];
@@ -15,14 +29,20 @@ function pickRandomPost(usedIds) {
   };
 }
 
-function FeedImage({ image, avatar, expanded }) {
+interface FeedImageProps {
+  image?: PostImage;
+  avatar: string;
+  expanded: boolean;
+}
+
+function FeedImage({ image, avatar, expanded }: FeedImageProps) {
   const [errored, setErrored] = useState(false);
 
   if (!image) return null;
 
   let inner;
   if (image.kind === "emoji" || errored) {
-    const value = errored ? avatar : image.value;
+    const value = !errored && image.kind === "emoji" ? image.value : avatar;
     inner = (
       <div className="flex h-28 items-center justify-center bg-gradient-to-br from-amber-100 via-rose-100 to-sky-100 text-4xl">
         {value}
@@ -57,7 +77,12 @@ function FeedImage({ image, avatar, expanded }) {
   );
 }
 
-function FeedPost({ item, onActivity }) {
+interface FeedPostProps {
+  item: FeedItem;
+  onActivity?: () => void;
+}
+
+function FeedPost({ item, onActivity }: FeedPostProps) {
   const [expanded, setExpanded] = useState(false);
 
   const expand = () => {
@@ -93,7 +118,7 @@ function FeedPost({ item, onActivity }) {
       ) : (
         <button
           type="button"
-          onClick={(e) => {
+          onClick={(e: MouseEvent<HTMLButtonElement>) => {
             e.stopPropagation();
             expand();
           }}
@@ -123,10 +148,10 @@ function FeedPost({ item, onActivity }) {
 
 // onPointerEnter(isMouse) / onPointerLeave(isMouse)：桌機游標移入移出
 // onActivity()：任何主動互動（觸控、捲動 feed、點貼文）
-export default function FakeFeed({ onPointerEnter, onPointerLeave, onActivity }) {
-  const [items, setItems] = useState(() => {
-    const seed = [];
-    const used = new Set();
+export default function FakeFeed({ onPointerEnter, onPointerLeave, onActivity }: FakeFeedProps) {
+  const [items, setItems] = useState<FeedItem[]>(() => {
+    const seed: FeedItem[] = [];
+    const used = new Set<string>();
     for (let i = 0; i < 3; i += 1) {
       const p = pickRandomPost(used);
       used.add(p.name);
@@ -135,8 +160,8 @@ export default function FakeFeed({ onPointerEnter, onPointerLeave, onActivity })
     return seed;
   });
   const [unseen, setUnseen] = useState(0);
-  const usedRef = useRef(new Set(items.map((p) => p.name)));
-  const containerRef = useRef(null);
+  const usedRef = useRef<Set<string>>(new Set(items.map((p) => p.name)));
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const visibleRef = useRef(true);
 
   // 偵測 feed 是否在畫面內（手機常常滾到看不見）。看得見時清掉「新貼文」提示。
@@ -144,7 +169,7 @@ export default function FakeFeed({ onPointerEnter, onPointerLeave, onActivity })
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
     const io = new IntersectionObserver(
-      ([entry]) => {
+      ([entry]: IntersectionObserverEntry[]) => {
         visibleRef.current = entry.isIntersecting && entry.intersectionRatio >= 0.4;
         if (visibleRef.current) setUnseen(0);
       },
@@ -155,7 +180,7 @@ export default function FakeFeed({ onPointerEnter, onPointerLeave, onActivity })
   }, []);
 
   useEffect(() => {
-    let timeoutId;
+    let timeoutId: ReturnType<typeof setTimeout>;
     const schedule = () => {
       const delay = Math.floor(Math.random() * 4000) + 4000;
       timeoutId = setTimeout(() => {
@@ -171,8 +196,10 @@ export default function FakeFeed({ onPointerEnter, onPointerLeave, onActivity })
     return () => clearTimeout(timeoutId);
   }, []);
 
-  const handlePointerEnter = (e) => onPointerEnter?.(e.pointerType === "mouse");
-  const handlePointerLeave = (e) => onPointerLeave?.(e.pointerType === "mouse");
+  const handlePointerEnter = (e: PointerEvent<HTMLDivElement>) =>
+    onPointerEnter?.(e.pointerType === "mouse");
+  const handlePointerLeave = (e: PointerEvent<HTMLDivElement>) =>
+    onPointerLeave?.(e.pointerType === "mouse");
 
   const scrollToFeed = () => {
     containerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });

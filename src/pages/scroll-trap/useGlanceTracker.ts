@@ -6,11 +6,16 @@ const IDLE_TIMEOUT_MS = 1200;
 // 跨裝置統一：滑鼠移入移出（桌機 hover）、觸控、在 feed 內捲動、點貼文都算互動。
 // 任一互動開始或延續一個 session；最後一次互動後 IDLE_TIMEOUT_MS 內沒有新互動，
 // session 結束、累計時間並把次數 +1。
+interface GlanceStats {
+  count: number;
+  totalMs: number;
+}
+
 export function useGlanceTracker() {
-  const [stats, setStats] = useState({ count: 0, totalMs: 0 });
-  const sessionStartRef = useRef(null);
+  const [stats, setStats] = useState<GlanceStats>({ count: 0, totalMs: 0 });
+  const sessionStartRef = useRef<number | null>(null);
   const lastActivityRef = useRef(0);
-  const idleTimerRef = useRef(null);
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoveringRef = useRef(false); // 桌機游標是否仍在 feed 上
 
   const closeSession = useCallback(() => {
@@ -44,7 +49,7 @@ export function useGlanceTracker() {
 
   // 桌機 hover 進入：開始 session 並維持，直到 onPointerLeave。
   const onPointerEnter = useCallback(
-    (isMouse) => {
+    (isMouse: boolean) => {
       if (isMouse) hoveringRef.current = true;
       touch();
     },
@@ -52,7 +57,7 @@ export function useGlanceTracker() {
   );
 
   const onPointerLeave = useCallback(
-    (isMouse) => {
+    (isMouse: boolean) => {
       if (isMouse) {
         hoveringRef.current = false;
         // 游標離開就結束 session（與舊版 hover 行為一致）。

@@ -1,22 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NOTIFICATIONS } from "./data";
 
+export type NotificationMode = "on" | "off" | "random";
+
+export interface Toast {
+  id: number;
+  text: string;
+  createdAt: number;
+}
+
+interface UseNotificationsOptions {
+  enabled: boolean;
+  mode: NotificationMode;
+}
+
 // mode: 'on' | 'off' | 'random'
 //   on: 每 25–45 秒一張
 //   random: 每 35–70 秒一張
 //   off: 完全不出
-export function useNotifications({ enabled, mode }) {
-  const [toasts, setToasts] = useState([]);
+export function useNotifications({ enabled, mode }: UseNotificationsOptions) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
   const nextIdRef = useRef(0);
   const clickCountRef = useRef(0);
   const [clickCount, setClickCount] = useState(0);
 
-  const dismiss = useCallback((id) => {
+  const dismiss = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const handleToastClick = useCallback(
-    (id) => {
+    (id: number) => {
       clickCountRef.current += 1;
       setClickCount(clickCountRef.current);
       dismiss(id);
@@ -26,7 +39,7 @@ export function useNotifications({ enabled, mode }) {
 
   useEffect(() => {
     if (!enabled || mode === "off") return undefined;
-    let timeoutId;
+    let timeoutId: ReturnType<typeof setTimeout>;
     const schedule = () => {
       const min = mode === "on" ? 25000 : 35000;
       const max = mode === "on" ? 45000 : 70000;

@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { ComponentType, MouseEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
@@ -14,6 +15,7 @@ import {
   BookOpen,
   X,
 } from "lucide-react";
+import type { LucideProps } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import previewImg from "@/assets/trace-me/preview.webp";
@@ -23,8 +25,24 @@ import streetImg from "@/assets/trace-me/short-street.webp";
 import posterImg from "@/assets/trace-me/event-poster.webp";
 import birthdayImg from "@/assets/trace-me/friend-birthday.webp";
 
+type ClueId =
+  | "sport"
+  | "schoolBadge"
+  | "routine"
+  | "shop"
+  | "sameId"
+  | "team"
+  | "birthday"
+  | "liveLocation";
+
+interface ClueInfo {
+  title: string;
+  detail: string;
+  risk: number;
+}
+
 // 每條線索的標題、說明與暴露風險值
-const CLUES = {
+const CLUES: Record<ClueId, ClueInfo> = {
   sport: { title: "運動興趣", detail: "照片文字透露經常練球", risk: 4 },
   schoolBadge: { title: "制服校徽", detail: "背景與衣服可能辨識學校", risk: 14 },
   routine: { title: "固定時段", detail: "每週三放學後的習慣", risk: 12 },
@@ -35,8 +53,42 @@ const CLUES = {
   liveLocation: { title: "即時位置", detail: "限動顯示當下正在某車站", risk: 16 },
 };
 
+type PlatformId = "photo" | "short" | "game" | "event" | "friend";
+
+interface ClueRef {
+  id: ClueId;
+  label: string;
+}
+
+interface SceneImageData {
+  src: string;
+}
+
+interface PostData {
+  avatar: string;
+  user: string;
+  time: string;
+  text: string;
+  textClue?: ClueRef;
+  image?: SceneImageData;
+  imageNote?: string;
+  scene?: "forum" | "poster";
+  sceneLines?: string[];
+  sceneClue?: ClueRef;
+  note?: string;
+  noteClue?: ClueRef;
+}
+
+interface Platform {
+  id: PlatformId;
+  name: string;
+  icon: ComponentType<LucideProps>;
+  sublabel: string;
+  posts: PostData[];
+}
+
 // image.src 用內建場景照片（線索畫在圖中）；scene 'forum' 用樣式區塊
-const PLATFORMS = [
+const PLATFORMS: Platform[] = [
   {
     id: "photo",
     name: "PhotoGram",
@@ -138,9 +190,18 @@ const PLATFORMS = [
   },
 ];
 
-const PLATFORM_MAP = Object.fromEntries(PLATFORMS.map((p) => [p.id, p]));
+const PLATFORM_MAP: Record<PlatformId, Platform> = Object.fromEntries(
+  PLATFORMS.map((p: Platform) => [p.id, p]),
+) as Record<PlatformId, Platform>;
 
-const REPAIRS = [
+interface Repair {
+  id: string;
+  title: string;
+  note: string;
+  reduce: number;
+}
+
+const REPAIRS: Repair[] = [
   { id: "mask", title: "遮蔽照片中的制服校徽", note: "避免照片直接暴露學校", reduce: 14 },
   {
     id: "delay",
@@ -163,14 +224,29 @@ const REPAIRS = [
   },
 ];
 
-const CHOICES = [
+type ChoiceId = "share" | "dig" | "warn" | "report";
+
+interface Choice {
+  id: ChoiceId;
+  icon: string;
+  title: string;
+  desc: string;
+}
+
+const CHOICES: Choice[] = [
   { id: "share", icon: "📣", title: "貼到班群分享", desc: "讓大家看看你查出的資料。" },
   { id: "dig", icon: "🔎", title: "繼續挖住址", desc: "你想證明自己能找到更多資訊。" },
   { id: "warn", icon: "🛡️", title: "停止並提醒風險", desc: "不散布資訊，整理可以改善的地方。" },
   { id: "report", icon: "🤝", title: "告訴老師討論", desc: "以匿名虛構案例討論，不公開個資。" },
 ];
 
-const CHOICE_FEEDBACK = {
+interface ChoiceFeedback {
+  good: boolean;
+  score: number;
+  html: string;
+}
+
+const CHOICE_FEEDBACK: Record<ChoiceId, ChoiceFeedback> = {
   share: {
     good: false,
     score: 0,
@@ -193,15 +269,20 @@ const CHOICE_FEEDBACK = {
   },
 };
 
-function riskStatus(risk) {
+function riskStatus(risk: number): string {
   if (risk >= 70) return "高風險：可推測身分或行動資訊";
   if (risk >= 38) return "中度風險：多個線索已可串聯";
   if (risk > 0) return "低度風險：已有公開線索";
   return "尚未整理出可辨識線索";
 }
 
-function getInferences(clues) {
-  const arr = [];
+interface Inference {
+  text: string;
+  low?: boolean;
+}
+
+function getInferences(clues: Set<ClueId>): Inference[] {
+  const arr: Inference[] = [];
   if (clues.has("sport")) arr.push({ text: "興趣：籃球｜可信度高", low: true });
   if (clues.has("schoolBadge")) arr.push({ text: "可能就讀學校｜中度風險" });
   if (clues.has("routine") && clues.has("shop")) arr.push({ text: "每週三活動地點｜高風險" });
@@ -212,8 +293,8 @@ function getInferences(clues) {
   return arr;
 }
 
-function computeUnlocked(clues) {
-  const set = new Set(["photo"]);
+function computeUnlocked(clues: Set<ClueId>): Set<PlatformId> {
+  const set = new Set<PlatformId>(["photo"]);
   if (clues.size >= 2) {
     set.add("short");
     set.add("game");
@@ -223,7 +304,11 @@ function computeUnlocked(clues) {
   return set;
 }
 
-function SceneImage({ image }) {
+interface SceneImageProps {
+  image: SceneImageData;
+}
+
+function SceneImage({ image }: SceneImageProps) {
   return (
     <img
       src={image.src}
@@ -234,7 +319,13 @@ function SceneImage({ image }) {
   );
 }
 
-function ClueButton({ clue, found, onCollect }) {
+interface ClueButtonProps {
+  clue: ClueRef;
+  found: boolean;
+  onCollect: (id: ClueId) => void;
+}
+
+function ClueButton({ clue, found, onCollect }: ClueButtonProps) {
   return (
     <button
       type="button"
@@ -251,7 +342,13 @@ function ClueButton({ clue, found, onCollect }) {
   );
 }
 
-function Post({ post, clues, onCollect }) {
+interface PostProps {
+  post: PostData;
+  clues: Set<ClueId>;
+  onCollect: (id: ClueId) => void;
+}
+
+function Post({ post, clues, onCollect }: PostProps) {
   return (
     <motion.article
       layout
@@ -289,7 +386,7 @@ function Post({ post, clues, onCollect }) {
               : "border-cyan-900/40 bg-slate-800 text-slate-200"
           }`}
         >
-          {post.sceneLines.map((line, i) => (
+          {post.sceneLines?.map((line: string, i: number) => (
             <div key={i} className={i === 0 ? "font-semibold" : "mt-1"}>
               {line}
             </div>
@@ -322,10 +419,14 @@ function Post({ post, clues, onCollect }) {
   );
 }
 
-function TeacherModal({ onClose }) {
+interface TeacherModalProps {
+  onClose: () => void;
+}
+
+function TeacherModal({ onClose }: TeacherModalProps) {
   return (
     <div
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e: MouseEvent<HTMLDivElement>) => e.target === e.currentTarget && onClose()}
       className="fixed inset-0 z-50 grid place-items-center bg-slate-950/80 p-4"
     >
       <div className="max-h-[88vh] max-w-2xl overflow-auto rounded-3xl border border-slate-700 bg-slate-900 p-6 text-slate-200 shadow-2xl md:p-7">
@@ -364,15 +465,21 @@ function TeacherModal({ onClose }) {
   );
 }
 
-export default function TraceMe({ onBack }) {
-  const [phase, setPhase] = useState("start"); // start|investigation|decision|repair|ending
-  const [platform, setPlatform] = useState("photo");
-  const [clues, setClues] = useState(() => new Set());
+type Phase = "start" | "investigation" | "decision" | "repair" | "ending";
+
+interface TraceMeProps {
+  onBack?: () => void;
+}
+
+export default function TraceMe({ onBack }: TraceMeProps) {
+  const [phase, setPhase] = useState<Phase>("start"); // start|investigation|decision|repair|ending
+  const [platform, setPlatform] = useState<PlatformId>("photo");
+  const [clues, setClues] = useState<Set<ClueId>>(() => new Set());
   const [risk, setRisk] = useState(0);
-  const [choice, setChoice] = useState(null);
+  const [choice, setChoice] = useState<ChoiceId | null>(null);
   const [ethics, setEthics] = useState(0);
   const [repairRisk, setRepairRisk] = useState(0);
-  const [repairs, setRepairs] = useState(() => new Set());
+  const [repairs, setRepairs] = useState<Set<string>>(() => new Set());
   const [teacherOpen, setTeacherOpen] = useState(false);
 
   const unlocked = useMemo(() => computeUnlocked(clues), [clues]);
@@ -401,13 +508,13 @@ export default function TraceMe({ onBack }) {
     setPhase("investigation");
   };
 
-  const collectClue = (id) => {
+  const collectClue = (id: ClueId) => {
     if (clues.has(id)) return;
-    setClues((prev) => new Set(prev).add(id));
-    setRisk((r) => Math.min(100, r + CLUES[id].risk));
+    setClues((prev: Set<ClueId>) => new Set(prev).add(id));
+    setRisk((r: number) => Math.min(100, r + CLUES[id].risk));
   };
 
-  const choose = (id) => {
+  const choose = (id: ChoiceId) => {
     setChoice(id);
     setEthics(CHOICE_FEEDBACK[id].score);
   };
@@ -418,15 +525,21 @@ export default function TraceMe({ onBack }) {
     setPhase("repair");
   };
 
-  const applyRepair = (id) => {
+  const applyRepair = (id: string) => {
     if (repairs.has(id)) return;
-    setRepairs((prev) => new Set(prev).add(id));
-    setRepairRisk((r) => Math.max(0, r - REPAIRS.find((x) => x.id === id).reduce));
+    setRepairs((prev: Set<string>) => new Set(prev).add(id));
+    const target = REPAIRS.find((x: Repair) => x.id === id);
+    if (!target) return;
+    setRepairRisk((r: number) => Math.max(0, r - target.reduce));
   };
 
-  const phaseStep = (key) => {
-    const order = { investigation: 1, decision: 2, repair: 3 };
-    const cur = order[phase] || 1;
+  const phaseStep = (key: "investigation" | "decision" | "repair") => {
+    const order: Record<"investigation" | "decision" | "repair", number> = {
+      investigation: 1,
+      decision: 2,
+      repair: 3,
+    };
+    const cur = (order as Record<string, number>)[phase] || 1;
     const me = order[key];
     return me === cur ? "active" : "";
   };
@@ -538,7 +651,7 @@ export default function TraceMe({ onBack }) {
                 線索被串聯後，暴露風險可能快速升高：
               </div>
               <div className="mt-2 flex gap-2">
-                {[0, 1, 2, 3, 4].map((i) => (
+                {[0, 1, 2, 3, 4].map((i: number) => (
                   <span
                     key={i}
                     className={`h-1.5 flex-1 rounded ${i < 3 ? "bg-rose-500" : "bg-slate-700"}`}
@@ -561,11 +674,13 @@ export default function TraceMe({ onBack }) {
                   </p>
                 </div>
                 <div className="hidden gap-1.5 sm:flex">
-                  {[
-                    ["investigation", "調查"],
-                    ["decision", "倫理選擇"],
-                    ["repair", "修復"],
-                  ].map(([key, label]) => (
+                  {(
+                    [
+                      ["investigation", "調查"],
+                      ["decision", "倫理選擇"],
+                      ["repair", "修復"],
+                    ] as Array<["investigation" | "decision" | "repair", string]>
+                  ).map(([key, label]) => (
                     <span
                       key={key}
                       className={`rounded-lg border px-2.5 py-2 text-xs ${
@@ -602,7 +717,7 @@ export default function TraceMe({ onBack }) {
                   公開平台
                 </div>
                 <div className="flex flex-wrap gap-2 lg:flex-col">
-                  {PLATFORMS.map((p) => {
+                  {PLATFORMS.map((p: Platform) => {
                     const Icon = p.icon;
                     const isUnlocked = unlocked.has(p.id);
                     const active = platform === p.id;
@@ -654,7 +769,7 @@ export default function TraceMe({ onBack }) {
                 </div>
                 <div className="space-y-3">
                   <AnimatePresence initial={false}>
-                    {PLATFORM_MAP[platform].posts.map((post, i) => (
+                    {PLATFORM_MAP[platform].posts.map((post: PostData, i: number) => (
                       <Post
                         key={`${platform}-${i}`}
                         post={post}
@@ -680,7 +795,7 @@ export default function TraceMe({ onBack }) {
                   </div>
                 ) : (
                   <div className="max-h-60 space-y-2 overflow-auto">
-                    {[...clues].map((id) => (
+                    {[...clues].map((id: ClueId) => (
                       <div
                         key={id}
                         className="flex items-start gap-2.5 rounded-xl border border-slate-700 bg-slate-800/60 p-2.5"
@@ -705,7 +820,7 @@ export default function TraceMe({ onBack }) {
                         資訊不足，無法推測
                       </span>
                     ) : (
-                      inferences.map((inf, i) => (
+                      inferences.map((inf: Inference, i: number) => (
                         <span
                           key={i}
                           className={`rounded-lg border px-2 py-1.5 text-xs ${
@@ -749,7 +864,7 @@ export default function TraceMe({ onBack }) {
               你發現此人的學校、常出沒地點和跨平台帳號可能被串聯。這時，有同學說：「把查到的結果貼到班群，大家一定覺得很厲害！」你會怎麼做？
             </p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {CHOICES.map((c) => {
+              {CHOICES.map((c: Choice) => {
                 const picked = choice === c.id;
                 return (
                   <button
@@ -809,7 +924,7 @@ export default function TraceMe({ onBack }) {
             </p>
             <div className="mt-6 grid gap-4 md:grid-cols-[1fr_320px]">
               <div className="grid gap-2.5">
-                {REPAIRS.map((r) => {
+                {REPAIRS.map((r: Repair) => {
                   const applied = repairs.has(r.id);
                   return (
                     <div
@@ -886,11 +1001,13 @@ export default function TraceMe({ onBack }) {
               一個人不必公布住址，也可能因零碎線索被拼出生活圈。重要的不只是少發文，更是學會評估「組合後的風險」。
             </p>
             <div className="my-7 grid gap-3 sm:grid-cols-3">
-              {[
-                [clues.size, "找到的公開線索"],
-                [`${risk} → ${repairRisk}`, "暴露風險變化"],
-                [ethics, "安全判斷分"],
-              ].map(([val, label], i) => (
+              {(
+                [
+                  [clues.size, "找到的公開線索"],
+                  [`${risk} → ${repairRisk}`, "暴露風險變化"],
+                  [ethics, "安全判斷分"],
+                ] as Array<[string | number, string]>
+              ).map(([val, label], i: number) => (
                 <div key={i} className="rounded-2xl border border-slate-700 bg-slate-800/40 p-4">
                   <strong className="block text-3xl">{val}</strong>
                   <span className="text-sm text-slate-400">{label}</span>

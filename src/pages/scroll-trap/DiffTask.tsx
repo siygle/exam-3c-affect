@@ -1,10 +1,16 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DIFF_EMOJI_POOL } from "./data";
 
 const GRID_SIZE = 25; // 5x5
 const DIFF_COUNT = 5;
 
-function buildPuzzle() {
+interface Puzzle {
+  gridA: string[];
+  gridB: string[];
+  diffIndices: number[];
+}
+
+function buildPuzzle(): Puzzle {
   const gridA = Array.from(
     { length: GRID_SIZE },
     () => DIFF_EMOJI_POOL[Math.floor(Math.random() * DIFF_EMOJI_POOL.length)],
@@ -30,9 +36,19 @@ function buildPuzzle() {
   return { gridA, gridB, diffIndices: diffPositions };
 }
 
-export default function DiffTask({ onProgress }) {
+interface TaskProgress {
+  score: number;
+  total: number;
+  completed: boolean;
+}
+
+interface DiffTaskProps {
+  onProgress: (progress: TaskProgress) => void;
+}
+
+export default function DiffTask({ onProgress }: DiffTaskProps) {
   const puzzle = useMemo(() => buildPuzzle(), []);
-  const [marked, setMarked] = useState(() => new Set());
+  const [marked, setMarked] = useState<Set<number>>(() => new Set());
   const diffSet = useMemo(() => new Set(puzzle.diffIndices), [puzzle]);
   const total = puzzle.diffIndices.length;
 
@@ -54,7 +70,7 @@ export default function DiffTask({ onProgress }) {
     });
   }, [found, wrongMarks, total, onProgress]);
 
-  const toggle = (idx) => {
+  const toggle = (idx: number) => {
     setMarked((prev) => {
       const next = new Set(prev);
       if (next.has(idx)) next.delete(idx);
@@ -63,7 +79,7 @@ export default function DiffTask({ onProgress }) {
     });
   };
 
-  const renderCell = (cell, idx, sourceGrid) => {
+  const renderCell = (cell: string, idx: number, sourceGrid: string) => {
     const isMarked = marked.has(idx);
     const isDiff = diffSet.has(idx);
     return (

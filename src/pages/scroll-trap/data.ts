@@ -1,3 +1,30 @@
+export interface ArticleChar {
+  c: string;
+  typo?: boolean;
+  correct?: string;
+}
+
+export interface LogicQuestion {
+  question: string;
+  options: string[];
+  answerIndex: number;
+  explain: string;
+}
+
+export type PostImage = { kind: "photo"; tag: string } | { kind: "emoji"; value: string };
+
+export interface FeedPost {
+  avatar: string;
+  name: string;
+  text: string;
+  image?: PostImage;
+}
+
+export interface OptionItem {
+  id: string;
+  label: string;
+}
+
 // 文章中以 [錯字|正確字] 標記錯字，由 parseArticle 解析成字元陣列。
 const RAW_ARTICLES = [
   "在這個[姿|資]訊爆炸的時代，我們[京|經]常被各種通[治|知]打斷。手機螢[慕|幕]一亮起，注意力就被偷走。即使坐下來想安靜讀經，內心也充滿了焦[操|躁]，很難真正進入神話語的深[初|處]。其實這不是新的問題。馬大忙著為主預備飯食，反而錯[郭|過]了坐在主腳前的時刻。我們有時候會像馬大一樣，被許多事務煩擾，卻忘了選擇那上好的[浮|福]分。",
@@ -19,8 +46,8 @@ const ARTICLE_VARIANTS = [
   "現代生活節奏越來越快，許多人發[現|現]自己在做什麼事都像在[夛|多]工。一邊吃飯一邊滑手機，一邊開會一邊[回|回] email，一邊陪孩子一邊看影[片|片]。研究指出，這種斷斷續續的注[一|意]力會讓大腦更容易疲勞，效率反而更[底|低]。真正能讓我們休息的，是把注意力放在一件事上的那種[豐|專]注。",
 ];
 
-function parseArticle(raw) {
-  const chars = [];
+function parseArticle(raw: string): ArticleChar[] {
+  const chars: ArticleChar[] = [];
   let i = 0;
   while (i < raw.length) {
     if (raw[i] === "[") {
@@ -69,7 +96,7 @@ export const DIFF_EMOJI_POOL = [
 
 // 邏輯推理題庫（每次抽 LOGIC_PICK 題）
 export const LOGIC_PICK = 4;
-export const LOGIC_POOL = [
+export const LOGIC_POOL: LogicQuestion[] = [
   {
     question: "ABCD 四個人排隊買飲料。A 在 B 前面，C 在 D 前面，D 在 A 前面。誰排第一？",
     options: ["A", "B", "C", "D"],
@@ -160,10 +187,10 @@ export const LOGIC_POOL = [
 //   image: { kind: 'photo', tag: 'cat,kitten' } 透過 Loremflickr 取對應主題照片
 //   image: { kind: 'emoji', value: '🐱🎧' }       emoji 漸層底
 //   未提供 image                                   純文字貼文（笑話 / 廢文 / 信仰反思）
-const photo = (tag) => ({ kind: "photo", tag });
-const emoji = (value) => ({ kind: "emoji", value });
+const photo = (tag: string): PostImage => ({ kind: "photo", tag });
+const emoji = (value: string): PostImage => ({ kind: "emoji", value });
 
-const ANIMAL_POSTS = [
+const ANIMAL_POSTS: FeedPost[] = [
   {
     avatar: "🐶",
     name: "阿光",
@@ -218,7 +245,7 @@ const ANIMAL_POSTS = [
   },
 ];
 
-const FOOD_LIFESTYLE_POSTS = [
+const FOOD_LIFESTYLE_POSTS: FeedPost[] = [
   { avatar: "🍣", name: "小宇", text: "新開的壽司吃到飽真的太狂", image: photo("sushi,japanese") },
   {
     avatar: "🌮",
@@ -303,7 +330,7 @@ const FOOD_LIFESTYLE_POSTS = [
 ];
 
 // 笑話 / 廢文：純文字最有梗，少數搭一個 emoji 圖示
-const JOKE_POSTS = [
+const JOKE_POSTS: FeedPost[] = [
   {
     avatar: "🦊",
     name: "Tony",
@@ -335,7 +362,7 @@ const JOKE_POSTS = [
   { avatar: "🍕", name: "Ken", text: "減肥菜單第一條：先吃完冰箱剩下的所有東西" },
 ];
 
-const FAITH_VOID_POSTS = [
+const FAITH_VOID_POSTS: FeedPost[] = [
   { avatar: "💭", name: "Ellie", text: "突然想到，禱告好久沒有真的安靜了" },
   { avatar: "🎤", name: "Hannah", text: "下週敬拜團練習有新詩歌，要練到爆 💪" },
   { avatar: "🐱", name: "Sara", text: "今天小組分享，發現我們都被同一件事卡住，卻沒人先說" },
@@ -370,7 +397,7 @@ export const NOTIFICATIONS = [
   "🐹 小雪 發了一張倉鼠照",
 ];
 
-export const TASK_OPTIONS = [
+export const TASK_OPTIONS: OptionItem[] = [
   { id: "random", label: "隨機" },
   { id: "typo", label: "找錯字" },
   { id: "diff", label: "找不同" },
@@ -378,7 +405,7 @@ export const TASK_OPTIONS = [
   { id: "puzzle", label: "拼圖" },
 ];
 
-export const NOTIFICATION_OPTIONS = [
+export const NOTIFICATION_OPTIONS: OptionItem[] = [
   { id: "random", label: "隨機" },
   { id: "on", label: "開啟" },
   { id: "off", label: "關閉" },

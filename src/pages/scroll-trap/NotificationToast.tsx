@@ -1,8 +1,15 @@
-import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bell, X } from "lucide-react";
+import type { MouseEvent } from "react";
+import type { Toast } from "./useNotifications";
 
-export default function NotificationToast({ toasts, onDismiss, onClick }) {
+interface NotificationToastProps {
+  toasts: Toast[];
+  onDismiss: (id: number) => void;
+  onClick: (id: number) => void;
+}
+
+export default function NotificationToast({ toasts, onDismiss, onClick }: NotificationToastProps) {
   return (
     <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-72 flex-col gap-2">
       <AnimatePresence>
@@ -20,7 +27,7 @@ export default function NotificationToast({ toasts, onDismiss, onClick }) {
             <span className="flex-1 text-sm">{t.text}</span>
             <X
               className="h-4 w-4 shrink-0 text-slate-400 hover:text-white"
-              onClick={(e) => {
+              onClick={(e: MouseEvent<SVGSVGElement>) => {
                 e.stopPropagation();
                 onDismiss(t.id);
               }}

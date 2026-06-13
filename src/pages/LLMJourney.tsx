@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import type { LucideIcon } from "lucide-react";
 import {
   Database,
   Scissors,
@@ -19,7 +21,101 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-const sections = [
+type SectionId = "data" | "token" | "train" | "attention" | "align" | "infer";
+
+interface SectionItem {
+  id: SectionId;
+  label: string;
+  icon: LucideIcon;
+}
+
+interface DataCard {
+  label: string;
+  icon: LucideIcon;
+  desc: string;
+}
+
+interface TokenCandidate {
+  token: string;
+  p: number;
+}
+
+interface IntentItem {
+  label: string;
+  value: string;
+}
+
+interface ScoredCandidate {
+  token: string;
+  score: number;
+  p: number;
+}
+
+type Phase =
+  | "idle"
+  | "tokenize"
+  | "understand"
+  | "predict"
+  | "sample"
+  | "append"
+  | "done"
+  | "chrome-checking"
+  | "chrome-downloading"
+  | "chrome-creating"
+  | "chrome-streaming";
+
+type InferenceMode = "simulated" | "chrome";
+
+type ChromeStatus =
+  | "checking"
+  | "unsupported"
+  | "unavailable"
+  | "ready"
+  | "available"
+  | "downloading"
+  | "running"
+  | "done"
+  | "error";
+
+type ChromeAvailability = "unknown" | "unavailable" | "downloadable" | "downloading" | "available";
+
+interface RuntimeInfo {
+  isIframe: boolean;
+  isSecureContext: boolean;
+  origin: string;
+}
+
+interface LanguageModelDownloadProgressEvent extends Event {
+  loaded?: number;
+}
+
+interface LanguageModelMonitor {
+  addEventListener(
+    type: "downloadprogress",
+    listener: (event: LanguageModelDownloadProgressEvent) => void,
+  ): void;
+}
+
+interface LanguageModelSession {
+  promptStreaming(input: string): AsyncIterable<string>;
+}
+
+interface LanguageModelCreateOptions {
+  monitor?: (monitor: LanguageModelMonitor) => void;
+}
+
+interface LanguageModelApi {
+  availability(): Promise<ChromeAvailability>;
+  create(options?: LanguageModelCreateOptions): Promise<LanguageModelSession>;
+}
+
+declare global {
+  interface Window {
+    LanguageModel?: LanguageModelApi;
+  }
+}
+
+const sections: SectionItem[] = [
   { id: "data", label: "資料", icon: Database },
   { id: "token", label: "Token", icon: Scissors },
   { id: "train", label: "預訓練", icon: Brain },
@@ -28,20 +124,20 @@ const sections = [
   { id: "infer", label: "推論", icon: Play },
 ];
 
-const dataCards = [
+const dataCards: DataCard[] = [
   { label: "書籍", icon: BookOpen, desc: "長篇知識與敘事" },
   { label: "網頁", icon: Globe2, desc: "大量公開文字" },
   { label: "程式碼", icon: Code2, desc: "語法、API、模式" },
   { label: "對話", icon: MessageSquareText, desc: "問答與互動語氣" },
 ];
 
-const sentenceExamples = [
+const sentenceExamples: string[] = [
   "我想了解大型語言模型",
   "今天天氣很適合散步",
   "The model predicts the next token",
 ];
 
-const nextTokenCandidates = [
+const nextTokenCandidates: TokenCandidate[] = [
   { token: "好", p: 42 },
   { token: "熱", p: 31 },
   { token: "舒服", p: 16 },
@@ -49,15 +145,15 @@ const nextTokenCandidates = [
   { token: "漢堡", p: 1 },
 ];
 
-const attentionWords = ["小明", "把", "書", "放進", "書包", "因為", "它", "很重"];
+const attentionWords: string[] = ["小明", "把", "書", "放進", "書包", "因為", "它", "很重"];
 
-function naiveTokenize(text) {
+function naiveTokenize(text: string): string[] {
   if (!text.trim()) return [];
   // 不含 CJK 漢字時，按空白切；否則按字元切（並合併常見詞）。
   if (!/\p{Script=Han}/u.test(text)) {
     return text.trim().split(/\s+/).filter(Boolean);
   }
-  return Array.from(text.replace(/\s+/g, "")).reduce((acc, char) => {
+  return Array.from(text.replace(/\s+/g, "")).reduce<string[]>((acc, char) => {
     const prev = acc[acc.length - 1];
     const pair = prev + char;
     const commonPairs = ["大型", "語言", "模型", "天氣", "適合", "散步", "了解"];
@@ -67,7 +163,15 @@ function naiveTokenize(text) {
   }, []);
 }
 
-function Section({ id, eyebrow, title, desc, children }) {
+interface SectionProps {
+  id: SectionId;
+  eyebrow: string;
+  title: string;
+  desc: string;
+  children: ReactNode;
+}
+
+function Section({ id, eyebrow, title, desc, children }: SectionProps) {
   return (
     <section id={id} className="scroll-mt-24 py-10 md:py-14">
       <motion.div
@@ -90,7 +194,17 @@ function Section({ id, eyebrow, title, desc, children }) {
   );
 }
 
-function ProgressNav({ onBack }) {
+interface ProgressNavProps {
+  onBack?: () => void;
+}
+
+// 頁內捲動：本頁是單頁多段落（section）的捲動式教學，導覽用平滑捲動而非
+// hash 錨點——因為改用 hash 路由後，更動 location.hash 會被當成切換路由。
+function scrollToId(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+}
+
+function ProgressNav({ onBack }: ProgressNavProps) {
   return (
     <div className="sticky top-0 z-50 border-b border-white/60 bg-white/70 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
@@ -101,25 +215,30 @@ function ProgressNav({ onBack }) {
               <span className="ml-1 hidden sm:inline">返回首頁</span>
             </Button>
           )}
-          <a href="#top" className="flex items-center gap-2 font-semibold text-slate-950">
+          <button
+            type="button"
+            onClick={() => scrollToId("top")}
+            className="flex items-center gap-2 font-semibold text-slate-950"
+          >
             <div className="grid h-8 w-8 place-items-center rounded-xl bg-slate-950 text-white shadow-sm">
               <Sparkles size={16} />
             </div>
             LLM Journey
-          </a>
+          </button>
         </div>
         <div className="hidden items-center gap-1 md:flex">
-          {sections.map((s) => {
+          {sections.map((s: SectionItem) => {
             const Icon = s.icon;
             return (
-              <a
+              <button
                 key={s.id}
-                href={`#${s.id}`}
+                type="button"
+                onClick={() => scrollToId(s.id)}
                 className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
               >
                 <Icon size={14} />
                 {s.label}
-              </a>
+              </button>
             );
           })}
         </div>
@@ -129,14 +248,14 @@ function ProgressNav({ onBack }) {
 }
 
 function DataPool() {
-  const [selected, setSelected] = useState(["書籍", "網頁"]);
-  const toggle = (label) =>
+  const [selected, setSelected] = useState<string[]>(["書籍", "網頁"]);
+  const toggle = (label: string) =>
     setSelected((v) => (v.includes(label) ? v.filter((x) => x !== label) : [...v, label]));
 
   return (
     <div className="grid gap-5 md:grid-cols-[1.2fr_.8fr]">
       <div className="grid gap-3 sm:grid-cols-2">
-        {dataCards.map((card) => {
+        {dataCards.map((card: DataCard) => {
           const Icon = card.icon;
           const active = selected.includes(card.label);
           return (
@@ -175,7 +294,7 @@ function DataPool() {
           </div>
           <div className="min-h-48 rounded-3xl border border-dashed bg-white p-4">
             <AnimatePresence>
-              {selected.map((item) => (
+              {selected.map((item: string) => (
                 <motion.div
                   key={item}
                   initial={{ opacity: 0, scale: 0.8, y: 12 }}
@@ -199,13 +318,13 @@ function DataPool() {
 }
 
 function TokenizerDemo() {
-  const [text, setText] = useState(sentenceExamples[0]);
-  const tokens = useMemo(() => naiveTokenize(text), [text]);
+  const [text, setText] = useState<string>(sentenceExamples[0]);
+  const tokens = useMemo<string[]>(() => naiveTokenize(text), [text]);
   return (
     <Card className="rounded-3xl bg-white shadow-sm">
       <CardContent className="p-6">
         <div className="mb-4 flex flex-wrap gap-2">
-          {sentenceExamples.map((s) => (
+          {sentenceExamples.map((s: string) => (
             <Button key={s} variant="outline" className="rounded-full" onClick={() => setText(s)}>
               {s}
             </Button>
@@ -213,11 +332,11 @@ function TokenizerDemo() {
         </div>
         <textarea
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
           className="min-h-24 w-full rounded-2xl border bg-slate-50 p-4 text-lg outline-none ring-slate-300 transition focus:ring-4"
         />
         <div className="mt-5 flex flex-wrap gap-2">
-          {tokens.map((token, i) => (
+          {tokens.map((token: string, i: number) => (
             <motion.span
               key={`${token}-${i}`}
               initial={{ opacity: 0, y: 8 }}
@@ -237,7 +356,7 @@ function TokenizerDemo() {
 }
 
 function TrainingGame() {
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="grid gap-5 md:grid-cols-[.85fr_1.15fr]">
       <Card className="rounded-3xl bg-slate-950 text-white shadow-sm">
@@ -261,7 +380,7 @@ function TrainingGame() {
             選一個你覺得最合理的下一個 token
           </div>
           <div className="space-y-3">
-            {nextTokenCandidates.map((c) => (
+            {nextTokenCandidates.map((c: TokenCandidate) => (
               <button
                 key={c.token}
                 onClick={() => setPicked(c.token)}
@@ -293,8 +412,8 @@ function TrainingGame() {
 }
 
 function AttentionDemo() {
-  const [focus, setFocus] = useState("它");
-  const links = {
+  const [focus, setFocus] = useState<string>("它");
+  const links: Record<string, string[]> = {
     它: ["書", "書包"],
     很重: ["書"],
     書包: ["書", "放進"],
@@ -304,7 +423,7 @@ function AttentionDemo() {
       <CardContent className="p-6">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-50 to-white p-6">
           <div className="mb-8 flex flex-wrap justify-center gap-3">
-            {attentionWords.map((w) => {
+            {attentionWords.map((w: string) => {
               const active = focus === w;
               const related = links[focus]?.includes(w);
               return (
@@ -340,14 +459,14 @@ function AttentionDemo() {
 }
 
 function AlignmentDemo() {
-  const [choice, setChoice] = useState(null);
-  const answers = [
+  const [choice, setChoice] = useState<string | null>(null);
+  const answers: { id: string; text: string; quality: string }[] = [
     { id: "A", text: "黑洞是很重的東西。", quality: "太簡略" },
     { id: "B", text: "黑洞是一種重力極強的天體，連光都難以逃脫。", quality: "較清楚、有幫助" },
   ];
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      {answers.map((a) => (
+      {answers.map((a: { id: string; text: string; quality: string }) => (
         <button
           key={a.id}
           onClick={() => setChoice(a.id)}
@@ -372,9 +491,9 @@ function AlignmentDemo() {
   );
 }
 
-function inferPromptIntent(prompt) {
+function inferPromptIntent(prompt: string): IntentItem[] {
   const lowerPrompt = prompt.toLowerCase();
-  const items = [];
+  const items: IntentItem[] = [];
 
   const hasExplain =
     prompt.includes("解釋") ||
@@ -415,7 +534,7 @@ function inferPromptIntent(prompt) {
   if (wantsZh) items.push({ label: "語言", value: "繁體中文" });
   if (wantsEnglish) items.push({ label: "語言", value: "英文" });
 
-  const topicRules = [
+  const topicRules: { keys: string[]; topic: string }[] = [
     { keys: ["黑洞"], topic: "黑洞" },
     { keys: ["llm", "大型語言模型", "語言模型"], topic: "大型語言模型" },
     { keys: ["attention", "注意力"], topic: "Attention 機制" },
@@ -426,15 +545,18 @@ function inferPromptIntent(prompt) {
   ];
 
   const matchedTopic = topicRules.find((rule) =>
-    rule.keys.some((key) => lowerPrompt.includes(key.toLowerCase()) || prompt.includes(key)),
+    rule.keys.some(
+      (key: string) => lowerPrompt.includes(key.toLowerCase()) || prompt.includes(key),
+    ),
   );
   items.push({ label: "主題", value: matchedTopic?.topic ?? "由 prompt 內容推斷" });
 
   return items;
 }
 
-function buildSimulatedAnswer(prompt, intentItems) {
-  const get = (label) => intentItems.find((item) => item.label === label)?.value;
+function buildSimulatedAnswer(prompt: string, intentItems: IntentItem[]): string {
+  const get = (label: string): string | undefined =>
+    intentItems.find((item) => item.label === label)?.value;
   const task = get("任務");
   const topic = get("主題");
   const audience = get("受眾");
@@ -481,35 +603,36 @@ function buildSimulatedAnswer(prompt, intentItems) {
 }
 
 function InferenceDemo() {
-  const [prompt, setPrompt] = useState("請用小學生能懂的方式解釋黑洞");
-  const [temp, setTemp] = useState(0.45);
-  const [generatedTokens, setGeneratedTokens] = useState([]);
-  const [candidateTokens, setCandidateTokens] = useState([]);
-  const [selectedToken, setSelectedToken] = useState(null);
-  const [phase, setPhase] = useState("idle");
-  const [stepIndex, setStepIndex] = useState(0);
-  const [autoRunning, setAutoRunning] = useState(false);
-  const [inferenceMode, setInferenceMode] = useState("simulated");
-  const [chromeStatus, setChromeStatus] = useState("checking");
-  const [chromeAvailability, setChromeAvailability] = useState("unknown");
-  const [chromeProgress, setChromeProgress] = useState(0);
-  const [chromeOutput, setChromeOutput] = useState("");
-  const [chromeError, setChromeError] = useState("");
-  const [chromeRunning, setChromeRunning] = useState(false);
-  const [runtimeInfo, setRuntimeInfo] = useState({
+  const [prompt, setPrompt] = useState<string>("請用小學生能懂的方式解釋黑洞");
+  const [temp, setTemp] = useState<number>(0.45);
+  const [generatedTokens, setGeneratedTokens] = useState<string[]>([]);
+  const [candidateTokens, setCandidateTokens] = useState<ScoredCandidate[]>([]);
+  const [selectedToken, setSelectedToken] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [stepIndex, setStepIndex] = useState<number>(0);
+  const [autoRunning, setAutoRunning] = useState<boolean>(false);
+  const [inferenceMode, setInferenceMode] = useState<InferenceMode>("simulated");
+  const [chromeStatus, setChromeStatus] = useState<ChromeStatus>("checking");
+  const [chromeAvailability, setChromeAvailability] = useState<ChromeAvailability>("unknown");
+  const [chromeProgress, setChromeProgress] = useState<number>(0);
+  const [chromeOutput, setChromeOutput] = useState<string>("");
+  const [chromeError, setChromeError] = useState<string>("");
+  const [chromeRunning, setChromeRunning] = useState<boolean>(false);
+  const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfo>({
     isIframe: false,
     isSecureContext: false,
     origin: "unknown",
   });
 
-  const promptTokens = useMemo(() => naiveTokenize(prompt), [prompt]);
-  const promptUnderstanding = useMemo(() => inferPromptIntent(prompt), [prompt]);
+  const promptTokens = useMemo<string[]>(() => naiveTokenize(prompt), [prompt]);
+  const promptUnderstanding = useMemo<IntentItem[]>(() => inferPromptIntent(prompt), [prompt]);
 
-  const targetAnswer = useMemo(() => {
+  const targetAnswer = useMemo<string[]>(() => {
     return naiveTokenize(buildSimulatedAnswer(prompt, promptUnderstanding));
   }, [prompt, promptUnderstanding]);
 
-  const hasChromePromptApi = () => typeof window !== "undefined" && "LanguageModel" in window;
+  const hasChromePromptApi = (): boolean =>
+    typeof window !== "undefined" && "LanguageModel" in window;
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -524,8 +647,9 @@ function InferenceDemo() {
   useEffect(() => {
     let cancelled = false;
 
-    const checkChromePromptApi = async () => {
-      if (!hasChromePromptApi()) {
+    const checkChromePromptApi = async (): Promise<void> => {
+      const languageModel = typeof window !== "undefined" ? window.LanguageModel : undefined;
+      if (!hasChromePromptApi() || !languageModel) {
         if (!cancelled) {
           setChromeStatus("unsupported");
           setChromeAvailability("unavailable");
@@ -534,14 +658,16 @@ function InferenceDemo() {
       }
 
       try {
-        const availability = await window.LanguageModel.availability();
+        const availability = await languageModel.availability();
         if (cancelled) return;
         setChromeAvailability(availability);
         setChromeStatus(availability === "unavailable" ? "unavailable" : "ready");
       } catch (error) {
         if (cancelled) return;
         setChromeStatus("error");
-        setChromeError(error?.message ?? "檢查 Chrome Prompt API 時發生錯誤");
+        setChromeError(
+          error instanceof Error ? error.message : "檢查 Chrome Prompt API 時發生錯誤",
+        );
       }
     };
 
@@ -552,8 +678,8 @@ function InferenceDemo() {
     };
   }, []);
 
-  const buildCandidates = (nextToken) => {
-    const noisePool = [
+  const buildCandidates = (nextToken: string): ScoredCandidate[] => {
+    const noisePool: string[] = [
       "它",
       "模型",
       "因為",
@@ -568,26 +694,26 @@ function InferenceDemo() {
       "答案",
     ];
     const pickedNoise = noisePool
-      .filter((t) => t !== nextToken)
+      .filter((t: string) => t !== nextToken)
       .sort(() => 0.5 - Math.random())
       .slice(0, 4);
 
-    const base = [
+    const base: { token: string; score: number }[] = [
       { token: nextToken, score: Math.max(0.42, 0.72 - temp * 0.3) },
-      ...pickedNoise.map((t, i) => ({
+      ...pickedNoise.map((t: string, i: number) => ({
         token: t,
         score: Math.max(0.04, 0.18 - i * 0.03 + temp * 0.06),
       })),
     ];
 
-    const total = base.reduce((sum, x) => sum + x.score, 0);
+    const total = base.reduce((sum: number, x: { score: number }) => sum + x.score, 0);
 
     return base
-      .map((x) => ({ ...x, p: Math.round((x.score / total) * 100) }))
-      .sort((a, b) => b.p - a.p);
+      .map((x): ScoredCandidate => ({ ...x, p: Math.round((x.score / total) * 100) }))
+      .sort((a: ScoredCandidate, b: ScoredCandidate) => b.p - a.p);
   };
 
-  const resetDemo = () => {
+  const resetDemo = (): void => {
     setGeneratedTokens([]);
     setCandidateTokens([]);
     setSelectedToken(null);
@@ -599,7 +725,7 @@ function InferenceDemo() {
     setChromeRunning(false);
   };
 
-  const nextStep = () => {
+  const nextStep = (): void => {
     if (inferenceMode !== "simulated") return;
 
     if (phase === "done") {
@@ -633,14 +759,16 @@ function InferenceDemo() {
     }
 
     if (phase === "predict") {
-      const winner = candidateTokens[0]?.token ?? targetAnswer[stepIndex];
+      const winner = candidateTokens[0]?.token ?? targetAnswer[stepIndex] ?? null;
       setSelectedToken(winner);
       setPhase("sample");
       return;
     }
 
     if (phase === "sample") {
-      setGeneratedTokens((prev) => [...prev, selectedToken]);
+      if (selectedToken !== null) {
+        setGeneratedTokens((prev) => [...prev, selectedToken]);
+      }
       setPhase("append");
       return;
     }
@@ -658,14 +786,15 @@ function InferenceDemo() {
     }
   };
 
-  const runChromeGemini = async () => {
+  const runChromeGemini = async (): Promise<void> => {
     setChromeError("");
     setChromeOutput("");
     setChromeProgress(0);
     setChromeRunning(true);
     setPhase("chrome-checking");
 
-    if (!hasChromePromptApi()) {
+    const languageModel = typeof window !== "undefined" ? window.LanguageModel : undefined;
+    if (!hasChromePromptApi() || !languageModel) {
       setChromeStatus("unsupported");
       setChromeError("此瀏覽器沒有提供 Chrome Prompt API，已保留教學模擬模式可用。");
       setChromeRunning(false);
@@ -675,7 +804,7 @@ function InferenceDemo() {
     }
 
     try {
-      const availability = await window.LanguageModel.availability();
+      const availability = await languageModel.availability();
       setChromeAvailability(availability);
 
       if (availability === "unavailable") {
@@ -697,9 +826,9 @@ function InferenceDemo() {
         setPhase("chrome-creating");
       }
 
-      const session = await window.LanguageModel.create({
-        monitor(m) {
-          m.addEventListener("downloadprogress", (event) => {
+      const session = await languageModel.create({
+        monitor(m: LanguageModelMonitor) {
+          m.addEventListener("downloadprogress", (event: LanguageModelDownloadProgressEvent) => {
             const loaded = typeof event.loaded === "number" ? event.loaded : 0;
             setChromeProgress(Math.round(loaded * 100));
           });
@@ -721,7 +850,11 @@ function InferenceDemo() {
       setPhase("done");
     } catch (error) {
       setChromeStatus("error");
-      setChromeError(error?.message ?? "Chrome Gemini Nano 推論失敗，已保留教學模擬模式可用。");
+      setChromeError(
+        error instanceof Error
+          ? error.message
+          : "Chrome Gemini Nano 推論失敗，已保留教學模擬模式可用。",
+      );
     } finally {
       setChromeRunning(false);
     }
@@ -730,7 +863,7 @@ function InferenceDemo() {
   useEffect(() => {
     if (!autoRunning || phase === "done" || inferenceMode !== "simulated") return undefined;
 
-    const timer = setTimeout(() => {
+    const timer: ReturnType<typeof setTimeout> = setTimeout(() => {
       nextStep();
     }, 900);
 
@@ -740,7 +873,7 @@ function InferenceDemo() {
 
   const generatedText = generatedTokens.join("");
   const displayOutput = inferenceMode === "chrome" ? chromeOutput : generatedText;
-  const chromeDiagnosticMessage = () => {
+  const chromeDiagnosticMessage = (): string => {
     if (chromeStatus === "unsupported") {
       return "目前頁面無法存取 window.LanguageModel。可能原因：Chrome 版本尚未支援、Built-in AI 功能未啟用，或目前不是支援的桌面 Chrome 環境。";
     }
@@ -810,7 +943,7 @@ function InferenceDemo() {
             <label className="mb-2 block text-sm text-slate-300">Prompt</label>
             <textarea
               value={prompt}
-              onChange={(e) => {
+              onChange={(e: ChangeEvent<HTMLTextAreaElement>) => {
                 setPrompt(e.target.value);
                 resetDemo();
               }}
@@ -827,7 +960,7 @@ function InferenceDemo() {
                   max="1"
                   step="0.01"
                   value={temp}
-                  onChange={(e) => setTemp(Number(e.target.value))}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setTemp(Number(e.target.value))}
                   className="mt-3 w-full"
                 />
                 <div className="mt-2 text-xs text-slate-400">
@@ -940,7 +1073,7 @@ function InferenceDemo() {
             <div className="rounded-3xl border bg-slate-50 p-5">
               <div className="mb-3 text-sm font-medium text-slate-500">1. Prompt Tokens</div>
               <div className="flex flex-wrap gap-2">
-                {promptTokens.map((t, i) => (
+                {promptTokens.map((t: string, i: number) => (
                   <motion.span
                     key={`${t}-${i}`}
                     initial={{ opacity: 0, y: 6 }}
@@ -958,7 +1091,7 @@ function InferenceDemo() {
                 2. 模型從 Prompt 抽到的條件
               </div>
               <div className="flex flex-wrap gap-3">
-                {promptUnderstanding.map((item, i) => (
+                {promptUnderstanding.map((item: IntentItem, i: number) => (
                   <div
                     key={`${item.label}-${i}`}
                     className="rounded-2xl bg-white px-4 py-3 shadow-sm"
@@ -988,7 +1121,7 @@ function InferenceDemo() {
                   {candidateTokens.length === 0 ? (
                     <div className="text-sm text-slate-400">進入 predict 階段後會顯示。</div>
                   ) : (
-                    candidateTokens.map((c) => (
+                    candidateTokens.map((c: ScoredCandidate) => (
                       <div
                         key={c.token}
                         className={`rounded-2xl p-3 shadow-sm ${
@@ -1063,7 +1196,11 @@ function InferenceDemo() {
   );
 }
 
-export default function LLMJourney({ onBack }) {
+interface LLMJourneyProps {
+  onBack?: () => void;
+}
+
+export default function LLMJourney({ onBack }: LLMJourneyProps) {
   return (
     <div
       id="top"
@@ -1093,16 +1230,16 @@ export default function LLMJourney({ onBack }) {
                 attention、選擇偏好答案，最後調整 temperature 看模型如何逐步生成回答。
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <a href="#data">
-                  <Button className="rounded-2xl px-5">
-                    開始體驗 <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </a>
-                <a href="#infer">
-                  <Button variant="outline" className="rounded-2xl px-5">
-                    直接看推論
-                  </Button>
-                </a>
+                <Button className="rounded-2xl px-5" onClick={() => scrollToId("data")}>
+                  開始體驗 <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  className="rounded-2xl px-5"
+                  onClick={() => scrollToId("infer")}
+                >
+                  直接看推論
+                </Button>
               </div>
             </div>
             <div className="relative">
@@ -1113,7 +1250,7 @@ export default function LLMJourney({ onBack }) {
                     <Brain size={16} />
                     LLM Pipeline
                   </div>
-                  {sections.map((s, i) => {
+                  {sections.map((s: SectionItem, i: number) => {
                     const Icon = s.icon;
                     return (
                       <div key={s.id} className="flex items-center gap-3 py-3">
