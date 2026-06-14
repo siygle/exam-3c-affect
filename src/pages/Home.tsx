@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Clock, Smartphone, ArrowRight, Newspaper, Brain, Search } from "lucide-react";
+import { Clock, Smartphone, ArrowRight, Newspaper, Brain, Search, Globe2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ interface Game {
   accent: string;
   iconBg: string;
   status: GameStatus;
+  externalUrl?: string;
 }
 
 const GAMES: Game[] = [
@@ -69,6 +70,18 @@ const GAMES: Game[] = [
     accent: "from-cyan-100 to-blue-100",
     iconBg: "bg-cyan-200/60 text-cyan-700",
     status: "live",
+  },
+  {
+    id: "info-bottle-ocean",
+    title: "資訊漂流瓶 · 世界版",
+    tagline: "網路特性 · 多人即時",
+    description:
+      "丟出安全預設訊息，讓全班即時看到瓶子從世界各地飛向教室，體驗超連結、異質與資訊共享。",
+    icon: Globe2,
+    accent: "from-sky-100 to-emerald-100",
+    iconBg: "bg-sky-200/60 text-sky-700",
+    status: "live",
+    externalUrl: "https://info-bottle-ocean.sytw.workers.dev",
   },
 ];
 
@@ -138,10 +151,13 @@ export default function Home() {
                       <div className="pt-2">
                         {isLive ? (
                           <a
-                            href={`#/${game.id}`}
+                            href={game.externalUrl ?? `#/${game.id}`}
+                            target={game.externalUrl ? "_blank" : undefined}
+                            rel={game.externalUrl ? "noreferrer" : undefined}
                             className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow transition hover:bg-slate-800"
                           >
-                            開始遊玩 <ArrowRight className="ml-1 h-4 w-4" />
+                            {game.externalUrl ? "開啟遊戲" : "開始遊玩"}{" "}
+                            <ArrowRight className="ml-1 h-4 w-4" />
                           </a>
                         ) : (
                           <Button disabled variant="outline" className="rounded-2xl">
