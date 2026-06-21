@@ -1218,7 +1218,7 @@ export default function LLMJourney({ onBack }: LLMJourneyProps) {
             <div>
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border bg-white/70 px-4 py-2 text-sm font-medium text-slate-600 shadow-sm backdrop-blur">
                 <Sparkles size={16} />
-                互動式科普
+                互動式教學
               </div>
               <h1 className="text-3xl font-black tracking-tight md:text-5xl">
                 從訓練到推論：
